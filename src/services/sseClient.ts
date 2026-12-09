@@ -1,5 +1,12 @@
 import {API_URL, API_PREFIX} from '@env';
-import {getAccessToken} from '@screens/auth/auth';
+import {getAccessToken} from '@screens/auth/auth/token';
+
+export class SSEHttpError extends Error {
+  constructor(public status: number) {
+    super(`SSE request failed with status ${status}`);
+    this.name = 'SSEHttpError';
+  }
+}
 
 export interface SSEEvent {
   phase: string;
@@ -29,6 +36,15 @@ export async function connectSSE(
   let lastIndex = 0;
   let buffer = '';
   let sessionId: string | null = null;
+  // onError / onComplete 중 하나만, 한 번만 호출
+  let finished = false;
+  const finishWithError = (error: Error) => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    onError(error);
+  };
 
   xhr.open('POST', url);
   xhr.setRequestHeader('Content-Type', 'application/json');
@@ -47,7 +63,12 @@ export async function connectSSE(
     }
   };
 
+  const isOk = () => xhr.status >= 200 && xhr.status < 300;
+
   xhr.onprogress = () => {
+    if (!isOk()) {
+      return;
+    }
     const newData = xhr.responseText.substring(lastIndex);
     lastIndex = xhr.responseText.length;
 
@@ -67,7 +88,7 @@ export async function connectSSE(
           try {
             const json = JSON.parse(line.substring(6));
             onEvent(json);
-          } catch (e) {
+          } catch {
             console.warn('SSE parse error:', line);
           }
         }
@@ -76,6 +97,10 @@ export async function connectSSE(
   };
 
   xhr.onload = () => {
+    if (!isOk()) {
+      finishWithError(new SSEHttpError(xhr.status));
+      return;
+    }
     // 남은 버퍼 처리
     if (buffer.trim()) {
       for (const line of buffer.trim().split('\n')) {
@@ -83,21 +108,24 @@ export async function connectSSE(
           try {
             const json = JSON.parse(line.substring(6));
             onEvent(json);
-          } catch (e) {
+          } catch {
             console.warn('SSE parse error (final):', line);
           }
         }
       }
     }
-    onComplete();
+    if (!finished) {
+      finished = true;
+      onComplete();
+    }
   };
 
   xhr.onerror = () => {
-    onError(new Error(`SSE connection failed: ${xhr.status}`));
+    finishWithError(new Error(`SSE connection failed: ${xhr.status}`));
   };
 
   xhr.ontimeout = () => {
-    onError(new Error('SSE connection timed out'));
+    finishWithError(new Error('SSE connection timed out'));
   };
 
   // AI 분석이 오래 걸릴 수 있으므로 타임아웃을 넉넉하게

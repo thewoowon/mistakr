@@ -21,6 +21,7 @@ import { typography } from '@constants/index';
 import { industryMap } from '../../types/Case';
 import { useIdeaStore } from '../../store/ideaStore';
 import { useConsultingStore } from '../../store/consultingStore';
+import { useToast } from '../../contexts/ToastContext';
 import { StepIndicator } from '@components/consulting/StepIndicator';
 import { ChipSelector } from '@components/form/ChipSelector';
 import { ToggleRow } from '@components/form/ToggleRow';
@@ -92,6 +93,7 @@ export function IdeaInputScreen() {
   const existingDraft = useIdeaStore(state => state.draft);
   const createIdea = useIdeaStore(state => state.createIdea);
   const startSession = useConsultingStore(state => state.startSession);
+  const { showToast } = useToast();
 
   const [step, setStep] = useState(existingDraft?.step || 1);
   const [form, setForm] = useState<IdeaFormDraft>(
@@ -134,10 +136,13 @@ export function IdeaInputScreen() {
       const sessionId = await startSession(ideaId, form.companyName);
       navigation.replace('ConsultingResult', { sessionId });
     } catch (error) {
-      console.log('error: ', error);
+      showToast(
+        error instanceof Error ? error.message : '분석 요청에 실패했어요',
+        'error',
+      );
       setIsSubmitting(false);
     }
-  }, [form, navigation, createIdea, startSession, isSubmitting]);
+  }, [form, navigation, createIdea, startSession, isSubmitting, showToast]);
 
   const isStepValid = useCallback(() => {
     switch (step) {
