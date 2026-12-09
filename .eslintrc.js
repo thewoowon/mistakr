@@ -4,14 +4,12 @@ module.exports = {
   rules: {
     'react-native/no-inline-styles': 'off',
     'react-native/no-color-literals': 'off',
+    'react/self-closing-comp': [
+      'error',
+      {
+        component: true,
+        html: true,
+      },
+    ],
   },
-  'react/self-closing-comp': [
-    'error',
-    {
-      component: true,
-      html: true,
-      svg: true,
-      math: true,
-    },
-  ],
 };
