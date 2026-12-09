@@ -8,76 +8,33 @@ import {
   ChecklistProgressScreen,
 } from '../screens/consulting';
 import { ConsultingStackParamList } from './types';
-import { colors } from '../constants';
+import { stackScreenOptions } from './stackOptions';
 
 const Stack = createNativeStackNavigator<ConsultingStackParamList>();
 
 export function ConsultingStack() {
   return (
-    <Stack.Navigator
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.background,
-        },
-        headerTintColor: colors.text.primary,
-        headerTitleStyle: {
-          fontWeight: '600',
-        },
-        headerShadowVisible: false,
-      }}
-    >
+    <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen
         name="ConsultingHome"
         component={ConsultingHomeScreen}
         options={{ headerShown: false }}
       />
-      <Stack.Screen
-        name="IdeaInput"
-        component={IdeaInputScreen}
-        options={{
-          title: '내 스타트업 분석',
-          headerTitleStyle: {
-            fontFamily: 'Pretendard-SemiBold',
-            color: 'white',
-          },
-          headerBackTitle: '컨설팅홈',
-        }}
-      />
+      <Stack.Screen name="IdeaInput" component={IdeaInputScreen} options={{ title: '아이디어 입력' }} />
       <Stack.Screen
         name="ConsultingResult"
         component={ConsultingResultScreen}
-        options={{
-          title: '분석 결과',
-          headerTitleStyle: {
-            fontFamily: 'Pretendard-SemiBold',
-            color: 'white',
-          },
-          headerBackTitle: '컨설팅홈', // 텍스트 제거
-        }}
+        options={{ title: '진단 결과' }}
       />
       <Stack.Screen
         name="ConsultingHistory"
         component={ConsultingHistoryScreen}
-        options={{
-          title: '컨설팅 히스토리',
-          headerTitleStyle: {
-            fontFamily: 'Pretendard-SemiBold',
-            color: 'white',
-          },
-          headerBackTitle: '컨설팅홈',
-        }}
+        options={{ title: '진단 기록' }}
       />
       <Stack.Screen
         name="ChecklistProgress"
         component={ChecklistProgressScreen}
-        options={{
-          title: '체크리스트',
-          headerTitleStyle: {
-            fontFamily: 'Pretendard-SemiBold',
-            color: 'white',
-          },
-          headerBackTitle: '컨설팅홈',
-        }}
+        options={{ title: '실행 체크리스트' }}
       />
     </Stack.Navigator>
   );

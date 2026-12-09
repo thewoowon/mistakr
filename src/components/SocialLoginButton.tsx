@@ -32,6 +32,7 @@ const IconStyle: Record<
     text: '애플',
     backgroundColor: '#000',
     textColor: '#fff',
+    borderColor: 'rgba(255,255,255,0.28)',
     iconName: 'AppleIcon',
   },
 };
@@ -54,7 +55,7 @@ const SocialLoginButton: React.FC<Props> = ({
         {
           backgroundColor: config.backgroundColor,
           borderColor: config.borderColor || config.backgroundColor,
-          borderWidth: config.borderColor ? 1 : 0,
+          borderWidth: config.borderColor ? StyleSheet.hairlineWidth : 0,
         },
       ]}>
       <Icon
@@ -79,8 +80,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 20,
-    height: 52,
-    borderRadius: 12,
+    height: 56,
+    borderRadius: 16,
   },
   text: {
     flex: 1,

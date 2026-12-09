@@ -10,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { typography } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
+import { LogoIcon } from '@components/Icons';
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -44,9 +45,9 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Animated.View style={[styles.content, animatedStyle]}>
-        <Text style={[styles.logo, { color: colors.text.primary }]}>Mistakr</Text>
+        <LogoIcon width={150} height={88} />
         <Text style={[styles.tagline, { color: colors.text.secondary }]}>
-          실패에서 배우는 스타트업 인사이트
+          실패에서 배우는 스타트업 아카이브
         </Text>
       </Animated.View>
     </View>
@@ -62,13 +63,8 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
   },
-  logo: {
-    fontSize: 48,
-    fontFamily: 'Pretendard-Bold',
-    letterSpacing: -1,
-  },
   tagline: {
-    ...typography.body,
-    marginTop: 8,
+    ...typography.callout,
+    marginTop: 16,
   },
 });

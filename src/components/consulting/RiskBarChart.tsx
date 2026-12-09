@@ -3,6 +3,7 @@ import {View, Text, StyleSheet} from 'react-native';
 import {useTheme} from '@hooks/index';
 import {typography} from '@constants/index';
 import type {RiskScore} from '../../types/Consulting';
+import {riskColor as getBarColor} from './risk';
 
 interface RiskBarChartProps {
   riskScore: RiskScore;
@@ -18,13 +19,6 @@ const RISK_LABELS: {key: keyof Omit<RiskScore, 'overall'>; label: string}[] = [
   {key: 'executionRisk', label: '실행'},
 ];
 
-function getBarColor(score: number): string {
-  if (score <= 30) {return '#66BB6A';}
-  if (score <= 60) {return '#FFB020';}
-  if (score <= 80) {return '#FFA726';}
-  return '#FF5A5F';
-}
-
 export function RiskBarChart({riskScore}: RiskBarChartProps) {
   const colors = useTheme();
 
@@ -37,7 +31,7 @@ export function RiskBarChart({riskScore}: RiskBarChartProps) {
             <Text style={[styles.label, {color: colors.text.secondary}]}>
               {label}
             </Text>
-            <View style={[styles.barBg, {backgroundColor: colors.stroke}]}>
+            <View style={[styles.barBg, {backgroundColor: colors.surface3}]}>
               <View
                 style={[
                   styles.barFill,
@@ -49,7 +43,7 @@ export function RiskBarChart({riskScore}: RiskBarChartProps) {
               />
             </View>
             <Text style={[styles.score, {color: colors.text.primary}]}>
-              {score}
+              {Math.round(score)}
             </Text>
           </View>
         );
@@ -73,8 +67,8 @@ const styles = StyleSheet.create({
   },
   barBg: {
     flex: 1,
-    height: 8,
-    borderRadius: 4,
+    height: 6,
+    borderRadius: 3,
     overflow: 'hidden',
   },
   barFill: {
@@ -82,9 +76,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   score: {
-    ...typography.caption,
-    fontFamily: 'Pretendard-SemiBold',
-    width: 28,
+    ...typography.numberS,
+    width: 30,
     textAlign: 'right',
   },
 });

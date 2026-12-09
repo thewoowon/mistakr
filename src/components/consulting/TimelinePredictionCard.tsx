@@ -22,13 +22,13 @@ export function TimelinePredictionCard({
               style={[styles.dot, {backgroundColor: colors.accent}]}
             />
             {index < predictions.length - 1 && (
-              <View style={[styles.line, {backgroundColor: colors.stroke}]} />
+              <View style={[styles.line, {backgroundColor: colors.borderStrong}]} />
             )}
           </View>
           <View style={styles.content}>
             <View style={styles.header}>
               <Text style={[styles.month, {color: colors.accent}]}>
-                {prediction.predictedMonth}개월
+                {prediction.predictedMonth}개월 후
               </Text>
               <Text style={[styles.confidence, {color: colors.text.disabled}]}>
                 신뢰도 {Math.round(prediction.confidence * 100)}%
@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   line: {
-    width: 2,
+    width: 1,
     flex: 1,
     marginVertical: 4,
   },
@@ -81,8 +81,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   month: {
-    fontFamily: 'Pretendard-Bold',
-    fontSize: 14,
+    ...typography.numberS,
   },
   confidence: {
     ...typography.micro,

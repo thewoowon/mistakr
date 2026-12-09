@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import {typography} from '@constants/index';
 import {useTheme} from '@hooks/index';
+import {riskColor as getRiskColor, riskLabel as getRiskLabel} from './risk';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -18,23 +19,9 @@ interface RiskGaugeProps {
   label?: string;
 }
 
-function getRiskColor(score: number): string {
-  if (score <= 30) {return '#66BB6A';}
-  if (score <= 60) {return '#FFB020';}
-  if (score <= 80) {return '#FFA726';}
-  return '#FF5A5F';
-}
-
-function getRiskLabel(score: number): string {
-  if (score <= 30) {return '안전';}
-  if (score <= 60) {return '주의';}
-  if (score <= 80) {return '위험';}
-  return '매우 위험';
-}
-
 export function RiskGauge({score, size = 160, label = '종합 리스크'}: RiskGaugeProps) {
   const colors = useTheme();
-  const strokeWidth = 10;
+  const strokeWidth = 8;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const animatedProgress = useSharedValue(0);
@@ -59,7 +46,7 @@ export function RiskGauge({score, size = 160, label = '종합 리스크'}: RiskG
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={colors.stroke}
+          stroke={colors.surface3}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -77,7 +64,7 @@ export function RiskGauge({score, size = 160, label = '종합 리스크'}: RiskG
         />
       </Svg>
       <View style={[styles.center, {width: size, height: size}]}>
-        <Text style={[styles.score, {color: riskColor}]}>{score}</Text>
+        <Text style={[styles.score, {color: colors.text.primary}]}>{Math.round(score)}</Text>
         <Text style={[styles.riskLabel, {color: riskColor}]}>
           {getRiskLabel(score)}
         </Text>
@@ -100,8 +87,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   score: {
-    fontSize: 40,
-    fontFamily: 'Pretendard-ExtraBold',
+    ...typography.numberL,
+    fontSize: 52,
   },
   riskLabel: {
     ...typography.caption,

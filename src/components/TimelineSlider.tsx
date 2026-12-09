@@ -49,7 +49,7 @@ export function TimelineSlider({
   onTimeChange,
   onPlayToggle,
   isPlaying = false,
-  width = SCREEN_WIDTH - 32,
+  width = SCREEN_WIDTH - 40,
 }: TimelineSliderProps) {
   const sliderWidth = width - 80;
   const progress = (currentTime - minTime) / (maxTime - minTime);
@@ -176,6 +176,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 10,
     fontFamily: 'Pretendard-Medium',
-    color: '#EEEEEE',
+    color: colors.text.tertiary,
   },
 });

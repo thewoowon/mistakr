@@ -10,28 +10,12 @@ export function HomeStack() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: {
-          backgroundColor: colors.background,
-        },
-        headerTintColor: colors.text.primary,
-        headerTitleStyle: {
-          fontWeight: '600',
-        },
-        headerShadowVisible: false,
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
-      <Stack.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{ headerShown: false }}
-      />
-      <Stack.Screen
-        name="CaseDetail"
-        component={CaseDetailScreen}
-        options={({ route }: { route: any }) => ({
-          title: route.params.caseId,
-        })}
-      />
+      <Stack.Screen name="Home" component={HomeScreen} />
+      <Stack.Screen name="CaseDetail" component={CaseDetailScreen} />
     </Stack.Navigator>
   );
 }

@@ -7,7 +7,7 @@ import { ConsultingStack } from './ConsultingStack';
 import { ExploreScreen } from '../screens/explore';
 import { SavedScreen } from '../screens/saved';
 import { RootTabParamList } from './types';
-import { colors } from '../constants';
+import { colors, fonts } from '../constants';
 import {
   BookmarkIcon,
   HomeIcon,
@@ -25,8 +25,8 @@ const ConsultingGate = () => {
   if (!isAuthenticated) {
     return (
       <GuestSignInScreen
-        title="AI 진단은 로그인이 필요해요"
-        description={'내 실패 경험을 AI로 분석하고\n성장 인사이트를 받아보세요'}
+        title={'내 아이디어,\n실패 패턴이 보일까?'}
+        description={'로그인하면 아이디어를 실패 사례와 비교해\nAI가 리스크를 진단해드려요'}
       />
     );
   }
@@ -38,204 +38,86 @@ const ProfileGate = () => {
   if (!isAuthenticated) {
     return (
       <GuestSignInScreen
-        title="로그인하고 더 많은 기능을 사용해보세요"
-        description={'북마크 동기화, AI 진단 기록 등\n다양한 기능을 이용할 수 있어요'}
+        title={'로그인하고\n기록을 이어가세요'}
+        description={'북마크 동기화와 AI 진단 기록을\n어느 기기에서든 볼 수 있어요'}
       />
     );
   }
   return <ProfileStack />;
 };
 
+type IconComponent = (props: { color?: string; width?: number; height?: number }) => React.ReactElement;
+
+const tabIcon =
+  (Icon: IconComponent) =>
+  ({ color }: { color: string }) =>
+    <Icon color={color} width={24} height={24} />;
+
+const tabLabel =
+  (label: string) =>
+  ({ color }: { color: string }) =>
+    <Text style={[styles.label, { color }]}>{label}</Text>;
+
+// AI 진단 탭은 브랜드 포인트라 활성 상태를 라임으로 표시한다
+const consultingIcon = ({ focused }: { focused: boolean }) => (
+  <ConsultingIcon width={24} height={24} color={focused ? colors.accent : colors.text.tertiary} />
+);
+
+const consultingLabel = ({ focused }: { focused: boolean }) => (
+  <Text style={[styles.label, { color: focused ? colors.accent : colors.text.tertiary }]}>
+    AI 진단
+  </Text>
+);
+
 export function TabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.text.disabled,
+        tabBarActiveTintColor: colors.text.primary,
+        tabBarInactiveTintColor: colors.text.tertiary,
         tabBarStyle: {
-          backgroundColor: 'black',
-          borderTopColor: colors.stroke,
-          borderTopWidth: 1,
-          paddingTop: 4,
-          paddingBottom: 4,
-        },
-        tabBarItemStyle: {
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          alignItems: 'center',
-          gap: 1,
-        },
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontFamily: 'Pretendard-Regular',
+          backgroundColor: colors.background,
+          borderTopColor: colors.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          paddingTop: 6,
         },
       }}
     >
       <Tab.Screen
         name="HomeTab"
         component={HomeStack}
-        options={{
-          tabBarIcon: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => <HomeIcon color={focused ? colors.accent : 'white'} />,
-          tabBarLabel: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => (
-            <Text
-              style={[
-                styles.tabBarItemTextStyle,
-                {
-                  color: focused ? colors.accent : 'white',
-                },
-              ]}
-            >
-              메인
-            </Text>
-          ),
-        }}
+        options={{ tabBarIcon: tabIcon(HomeIcon), tabBarLabel: tabLabel('홈') }}
       />
       <Tab.Screen
         name="ExploreTab"
         component={ExploreScreen}
-        options={{
-          tabBarIcon: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => <MagnifierIcon color={focused ? colors.accent : 'white'} />,
-          tabBarLabel: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => (
-            <Text
-              style={[
-                styles.tabBarItemTextStyle,
-                {
-                  color: focused ? colors.accent : 'white',
-                },
-              ]}
-            >
-              검색
-            </Text>
-          ),
-        }}
+        options={{ tabBarIcon: tabIcon(MagnifierIcon), tabBarLabel: tabLabel('탐색') }}
       />
       <Tab.Screen
         name="ConsultingTab"
         component={ConsultingGate}
-        options={{
-          tabBarIcon: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => <ConsultingIcon color={focused ? colors.accent : 'white'} />,
-          tabBarLabel: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => (
-            <Text
-              style={[
-                styles.tabBarItemTextStyle,
-                {
-                  color: focused ? colors.accent : 'white',
-                },
-              ]}
-            >
-              AI 진단
-            </Text>
-          ),
-        }}
+        options={{ tabBarIcon: consultingIcon, tabBarLabel: consultingLabel }}
       />
       <Tab.Screen
         name="SavedTab"
         component={SavedScreen}
-        options={{
-          tabBarIcon: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => <BookmarkIcon color={focused ? colors.accent : 'white'} />,
-          tabBarLabel: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => (
-            <Text
-              style={[
-                styles.tabBarItemTextStyle,
-                {
-                  color: focused ? colors.accent : 'white',
-                },
-              ]}
-            >
-              북마크
-            </Text>
-          ),
-        }}
+        options={{ tabBarIcon: tabIcon(BookmarkIcon), tabBarLabel: tabLabel('북마크') }}
       />
       <Tab.Screen
         name="ProfileTab"
         component={ProfileGate}
-        options={{
-          tabBarIcon: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => <ProfileIcon color={focused ? colors.accent : 'white'} />,
-          tabBarLabel: ({
-            focused,
-            color,
-          }: {
-            focused: boolean;
-            color: string;
-          }) => (
-            <Text
-              style={[
-                styles.tabBarItemTextStyle,
-                {
-                  color: focused ? colors.accent : 'white',
-                },
-              ]}
-            >
-              프로필
-            </Text>
-          ),
-        }}
+        options={{ tabBarIcon: tabIcon(ProfileIcon), tabBarLabel: tabLabel('프로필') }}
       />
     </Tab.Navigator>
   );
 }
 
 const styles = StyleSheet.create({
-  tabBarItemTextStyle: {
-    fontFamily: 'Pretendard-Regular',
-    fontSize: 12,
+  label: {
+    fontFamily: fonts.medium,
+    fontSize: 11,
     lineHeight: 14,
+    marginTop: 2,
   },
 });

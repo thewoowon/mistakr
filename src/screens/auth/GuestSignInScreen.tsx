@@ -5,8 +5,6 @@ import {
   Text,
   View,
   Platform,
-  ScrollView,
-  KeyboardAvoidingView,
 } from 'react-native';
 import {useAuth} from '../../hooks';
 import SocialLoginButton from '@components/SocialLoginButton';
@@ -18,7 +16,8 @@ import {login} from '@screens/auth/auth';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {useGoogleAuth, GoogleUser} from '@thewoowon/google-rn';
 import {appleAuth} from '@invertase/react-native-apple-authentication';
-import {colors} from '../../constants';
+import {colors, GUTTER, typography} from '../../constants';
+import {LogoIcon} from '@components/Icons';
 
 type ProviderType = 'GOOGLE' | 'APPLE';
 
@@ -244,45 +243,22 @@ const GuestSignInScreen = ({title, description}: GuestSignInScreenProps) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar
-        barStyle="light-content"
-        translucent={true}
-        backgroundColor="transparent"
-      />
-      <SafeAreaView style={styles.safeArea}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.keyboardAvoid}>
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}>
-            <View style={styles.messageSection}>
-              <Text style={styles.title}>{title}</Text>
-              <Text style={styles.description}>{description}</Text>
-            </View>
-
-            <View style={styles.bottomSection}>
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>소셜로그인으로 계속하기</Text>
-                <View style={styles.dividerLine} />
-              </View>
-              <View style={styles.socialLoginContainer}>
-                <SocialLoginButton
-                  name="GOOGLE"
-                  onPress={() => handleSignIn('GOOGLE')}
-                />
-                {Platform.OS === 'ios' && (
-                  <SocialLoginButton
-                    name="APPLE"
-                    onPress={() => handleSignIn('APPLE')}
-                  />
-                )}
-              </View>
-            </View>
-          </ScrollView>
-        </KeyboardAvoidingView>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <View style={styles.messageSection}>
+          <LogoIcon width={84} height={50} />
+          <Text style={[typography.display, styles.title]}>{title}</Text>
+          <Text style={[typography.body, styles.description]}>{description}</Text>
+        </View>
+        <View style={styles.bottomSection}>
+          <SocialLoginButton name="GOOGLE" onPress={() => handleSignIn('GOOGLE')} />
+          {Platform.OS === 'ios' && (
+            <SocialLoginButton name="APPLE" onPress={() => handleSignIn('APPLE')} />
+          )}
+          <Text style={[typography.caption, styles.note]}>
+            계속하면 개인정보 처리방침에 동의하는 것으로 간주돼요.
+          </Text>
+        </View>
       </SafeAreaView>
     </View>
   );
@@ -295,61 +271,28 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-  },
-  keyboardAvoid: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
+    paddingHorizontal: GUTTER,
   },
   messageSection: {
     flex: 1,
-    alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    paddingHorizontal: 8,
   },
   title: {
-    fontSize: 22,
-    fontFamily: 'Pretendard-Bold',
     color: colors.text.primary,
-    textAlign: 'center',
+    marginTop: 28,
+    marginBottom: 12,
   },
   description: {
-    fontSize: 15,
-    fontFamily: 'Pretendard-Regular',
     color: colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: 22,
   },
   bottomSection: {
-    gap: 20,
-    paddingBottom: 40,
+    gap: 10,
+    paddingBottom: 24,
   },
-  dividerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.stroke,
-  },
-  dividerText: {
-    fontSize: 14,
-    color: colors.text.disabled,
-    fontFamily: 'Pretendard-Regular',
-  },
-  socialLoginContainer: {
-    justifyContent: 'center',
-    gap: 12,
-    marginBottom: Platform.select({
-      ios: 0,
-      android: 20,
-    }),
+  note: {
+    color: colors.text.tertiary,
+    textAlign: 'center',
+    marginTop: 6,
   },
 });
 

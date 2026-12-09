@@ -1,124 +1,104 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
-import {useTheme} from '@hooks/index';
-import {typography} from '@constants/index';
-import type {MatchedCase} from '../../types/Consulting';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, typography } from '../../constants';
+import { industryLabel } from '../../types/Case';
+import type { MatchedCase } from '../../types/Consulting';
+import ChevronRightIcon from '../Icons/ChevronRightIcon';
 
 interface MatchedCaseCardProps {
   matchedCase: MatchedCase;
   onPress?: () => void;
 }
 
-export function MatchedCaseCard({matchedCase, onPress}: MatchedCaseCardProps) {
-  const colors = useTheme();
+export function MatchedCaseCard({ matchedCase, onPress }: MatchedCaseCardProps) {
   const percentage = Math.round(matchedCase.similarityScore * 100);
+  const lesson = matchedCase.keyLessons[0];
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.card,
-        {backgroundColor: colors.surface, borderColor: colors.stroke},
-      ]}
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.7}
-      disabled={!onPress}>
+      disabled={!onPress}
+      style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surface2 }]}
+    >
       <View style={styles.header}>
-        <Text style={[styles.name, {color: colors.text.primary}]}>
-          {matchedCase.companyName}
-        </Text>
-        <View style={[styles.badge, {backgroundColor: colors.accent + '20'}]}>
-          <Text style={[styles.badgeText, {color: colors.accent}]}>
-            {percentage}% 유사
+        <View style={{ flex: 1 }}>
+          {matchedCase.industry ? (
+            <Text style={[typography.micro, { color: colors.text.tertiary }]}>
+              {industryLabel(matchedCase.industry)}
+            </Text>
+          ) : null}
+          <Text style={[typography.title3, { color: colors.text.primary }]}>
+            {matchedCase.companyName}
           </Text>
         </View>
-      </View>
-      <Text style={[styles.industry, {color: colors.text.disabled}]}>
-        {matchedCase.industry}
-      </Text>
-
-      <View style={styles.reasons}>
-        {matchedCase.matchReasons.map((reason, i) => (
-          <View
-            key={i}
-            style={[styles.reasonChip, {backgroundColor: colors.stroke}]}>
-            <Text style={[styles.reasonText, {color: colors.text.secondary}]}>
-              {reason}
-            </Text>
-          </View>
-        ))}
+        <View style={styles.score}>
+          <Text style={[typography.numberM, { color: colors.accent }]}>{percentage}</Text>
+          <Text style={[typography.micro, { color: colors.accent }]}>% 유사</Text>
+        </View>
+        {onPress ? <ChevronRightIcon width={18} height={18} color={colors.text.tertiary} /> : null}
       </View>
 
-      {matchedCase.keyLessons.length > 0 && (
-        <View style={styles.lessons}>
-          <Text style={[styles.lessonsTitle, {color: colors.text.secondary}]}>
-            핵심 교훈
-          </Text>
-          {matchedCase.keyLessons.map((lesson, i) => (
-            <Text
-              key={i}
-              style={[styles.lessonText, {color: colors.text.primary}]}>
-              • {lesson}
-            </Text>
+      {matchedCase.matchReasons.length > 0 && (
+        <View style={styles.reasons}>
+          {matchedCase.matchReasons.map((reason, i) => (
+            <View key={i} style={styles.reason}>
+              <View style={styles.bullet} />
+              <Text style={[typography.caption, { color: colors.text.secondary, flex: 1 }]}>
+                {reason}
+              </Text>
+            </View>
           ))}
         </View>
       )}
-    </TouchableOpacity>
+
+      {lesson ? (
+        <View style={styles.lesson}>
+          <Text style={[typography.micro, { color: colors.text.tertiary, marginBottom: 4 }]}>
+            이 회사가 남긴 교훈
+          </Text>
+          <Text style={[typography.callout, { color: colors.text.primary }]}>{lesson}</Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 12,
+    padding: 18,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    gap: 10,
   },
-  name: {
-    ...typography.h3,
-  },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  badgeText: {
-    fontFamily: 'Pretendard-SemiBold',
-    fontSize: 12,
-  },
-  industry: {
-    ...typography.caption,
-    marginBottom: 12,
+  score: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 1,
   },
   reasons: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    marginTop: 12,
     gap: 6,
-    marginBottom: 12,
   },
-  reasonChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  reason: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
   },
-  reasonText: {
-    ...typography.micro,
+  bullet: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    marginTop: 7,
+    backgroundColor: colors.text.tertiary,
   },
-  lessons: {
-    gap: 4,
-  },
-  lessonsTitle: {
-    ...typography.caption,
-    fontFamily: 'Pretendard-SemiBold',
-    marginBottom: 4,
-  },
-  lessonText: {
-    ...typography.caption,
-    lineHeight: 20,
+  lesson: {
+    marginTop: 14,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
   },
 });

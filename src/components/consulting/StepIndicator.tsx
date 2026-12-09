@@ -19,7 +19,7 @@ export function StepIndicator({currentStep, totalSteps}: StepIndicatorProps) {
             styles.step,
             {
               backgroundColor:
-                i + 1 <= currentStep ? colors.accent : colors.stroke,
+                i + 1 <= currentStep ? colors.accent : colors.surface3,
             },
           ]}
         />

@@ -1,32 +1,44 @@
 import React, { useCallback, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  FlatList,
-  Alert,
-  Linking,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useTheme } from '@hooks/index';
-import { typography } from '@constants/index';
-import { ConsultingIcon } from '@components/Icons';
-import { useConsultingStore } from '../../store/consultingStore';
-import type { ConsultingStackParamList } from '../../navigation/types';
+import { colors, GUTTER, radius, typography } from '../../constants';
+import { Button, SectionHeader } from '../../components/ui';
 import { SessionCard } from '@components/consulting/SessionCard';
+import { useConsultingStore } from '../../store/consultingStore';
 import { useAppStore } from '../../store';
+import type { ConsultingStackParamList } from '../../navigation/types';
 
 type NavigationProp = NativeStackNavigationProp<ConsultingStackParamList>;
 
+const STEPS = [
+  {
+    title: '아이디어를 알려주세요',
+    desc: '산업, 팀, 단계, 자금 상황을 4단계로 입력해요',
+  },
+  {
+    title: '닮은 실패 사례를 찾아요',
+    desc: '같은 산업이 아니어도 실패 패턴이 겹치는 회사를 골라요',
+  },
+  {
+    title: '리스크와 할 일을 받아요',
+    desc: '7가지 리스크 점수, 위기 시점 예측, 실행 체크리스트',
+  },
+];
+
 export function ConsultingHomeScreen() {
-  const colors = useTheme();
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
   const sessions = useConsultingStore(state => state.sessions);
+  const fetchSessions = useConsultingStore(state => state.fetchSessions);
   const { hasAgreedAiDataConsent, setHasAgreedAiDataConsent } = useAppStore();
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchSessions().catch(() => {});
+    }, [fetchSessions]),
+  );
 
   useEffect(() => {
     if (!hasAgreedAiDataConsent) {
@@ -37,246 +49,124 @@ export function ConsultingHomeScreen() {
           {
             text: '개인정보처리방침',
             onPress: () => Linking.openURL('https://mistakr.com/privacy'),
-            style: 'default',
           },
           {
             text: '동의하고 계속하기',
             onPress: () => setHasAgreedAiDataConsent(true),
-            style: 'default',
           },
         ],
         { cancelable: false },
       );
     }
+    // 최초 진입 시 한 번만 안내한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleStartNew = useCallback(() => {
-    navigation.navigate('IdeaInput', {});
-  }, [navigation]);
-
-  const handleViewHistory = useCallback(() => {
-    navigation.navigate('ConsultingHistory');
-  }, [navigation]);
-
-  const handleSessionPress = useCallback(
-    (sessionId: string) => {
-      navigation.navigate('ConsultingResult', { sessionId });
-    },
-    [navigation],
-  );
+  const handleStart = useCallback(() => navigation.navigate('IdeaInput', {}), [navigation]);
 
   return (
-    <SafeAreaView
-      style={[styles.container, { backgroundColor: colors.background }]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={styles.heroSection}>
-          <View
-            style={[
-              styles.heroCard,
-              { backgroundColor: colors.surface, borderColor: colors.stroke },
-            ]}
-          >
-            <ConsultingIcon width={48} height={48} color={colors.accent} />
-            <Text style={[styles.heroTitle, { color: colors.text.primary }]}>
-              스타트업 리스크 진단
-            </Text>
-            <Text style={[styles.heroDesc, { color: colors.text.secondary }]}>
-              아이디어를 입력하면 유사한 실패 사례를 분석해서{'\n'}
-              맞춤형 리스크 리포트를 제공해요!
-            </Text>
-            <TouchableOpacity
-              style={[styles.ctaButton, { backgroundColor: colors.accent }]}
-              onPress={handleStartNew}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.ctaText}>새로운 분석 시작</Text>
-            </TouchableOpacity>
-          </View>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+        <View style={styles.hero}>
+          <Text style={[typography.eyebrow, { color: colors.accent }]}>AI 리스크 진단</Text>
+          <Text style={[typography.display, styles.heroTitle]}>
+            망하는 길은{'\n'}이미 누군가 걸어갔어요
+          </Text>
+          <Text style={[typography.body, { color: colors.text.secondary }]}>
+            내 아이디어를 실패한 스타트업들과 비교해서{'\n'}지금 가장 조심해야 할 것을 알려드려요.
+          </Text>
+          <Button label="새 진단 시작하기" onPress={handleStart} style={{ marginTop: 24 }} />
         </View>
 
         {sessions.length > 0 && (
-          <View style={styles.recentSection}>
-            <View style={styles.sectionHeader}>
-              <Text
-                style={[styles.sectionTitle, { color: colors.text.primary }]}
-              >
-                최근 컨설팅
-              </Text>
-              <TouchableOpacity onPress={handleViewHistory}>
-                <Text style={[styles.viewAll, { color: colors.accent }]}>
-                  전체 보기
-                </Text>
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={sessions.slice(0, 5)}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={item => item.id}
-              contentContainerStyle={styles.sessionList}
-              renderItem={({ item }) => (
-                <SessionCard
-                  session={item}
-                  onPress={() => handleSessionPress(item.id)}
-                />
-              )}
+          <View style={styles.section}>
+            <SectionHeader
+              title="최근 진단"
+              actionLabel={sessions.length > 3 ? '전체 보기' : undefined}
+              onAction={() => navigation.navigate('ConsultingHistory')}
             />
+            <View style={styles.list}>
+              {sessions.slice(0, 3).map(item => (
+                <SessionCard
+                  key={item.id}
+                  session={item}
+                  onPress={() => navigation.navigate('ConsultingResult', { sessionId: item.id })}
+                />
+              ))}
+            </View>
           </View>
         )}
 
-        <View style={styles.infoSection}>
-          <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>
-            이런 걸 알려드려요
-          </Text>
-          <View style={styles.infoCards}>
-            {[
-              {
-                emoji: '📊',
-                title: '리스크 점수',
-                desc: 'PMF, 재무, 경쟁 등 7가지 리스크 분석',
-              },
-              {
-                emoji: '🔍',
-                title: '유사 실패 사례',
-                desc: '당신과 비슷한 실패 스타트업 매칭',
-              },
-              {
-                emoji: '📅',
-                title: '타임라인 예측',
-                desc: '위기가 올 시점을 미리 예측',
-              },
-              {
-                emoji: '✅',
-                title: '액션 체크리스트',
-                desc: '지금 바로 실행할 수 있는 대응 방안',
-              },
-            ].map(item => (
-              <View
-                key={item.title}
-                style={[
-                  styles.infoCard,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.stroke,
-                  },
-                ]}
-              >
-                <Text
-                  style={[styles.infoTitle, { color: colors.text.primary }]}
-                >
-                  {item.title}
-                </Text>
-                <Text
-                  style={[styles.infoDesc, { color: colors.text.secondary }]}
-                >
-                  {item.desc}
-                </Text>
+        <View style={styles.section}>
+          <SectionHeader title="이렇게 진행돼요" />
+          <View style={styles.steps}>
+            {STEPS.map((step, index) => (
+              <View key={step.title} style={styles.step}>
+                <View style={styles.stepRail}>
+                  <Text style={[typography.numberM, { color: colors.accent }]}>{index + 1}</Text>
+                  {index < STEPS.length - 1 && <View style={styles.stepLine} />}
+                </View>
+                <View style={[styles.stepBody, index < STEPS.length - 1 && { paddingBottom: 20 }]}>
+                  <Text style={[typography.bodyStrong, { color: colors.text.primary }]}>
+                    {step.title}
+                  </Text>
+                  <Text style={[typography.caption, { color: colors.text.tertiary, marginTop: 2 }]}>
+                    {step.desc}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
   },
-  content: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  header: {
-    marginBottom: 24,
-    marginTop: 8,
-  },
-  title: {
-    ...typography.display,
-    marginBottom: 4,
-  },
-  subtitle: {
-    ...typography.body,
-  },
-  heroSection: {
-    marginBottom: 32,
-  },
-  heroCard: {
-    borderRadius: 20,
-    borderWidth: 1,
-    padding: 24,
-    alignItems: 'center',
+  hero: {
+    paddingHorizontal: GUTTER,
+    paddingTop: 28,
+    paddingBottom: 8,
   },
   heroTitle: {
-    ...typography.h1,
-    marginTop: 16,
-    marginBottom: 8,
+    color: colors.text.primary,
+    marginTop: 10,
+    marginBottom: 12,
   },
-  heroDesc: {
-    ...typography.body,
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 20,
+  section: {
+    marginTop: 40,
   },
-  ctaButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    borderRadius: 18,
-    width: '100%',
+  list: {
+    paddingHorizontal: GUTTER,
+    gap: 8,
+  },
+  steps: {
+    marginHorizontal: GUTTER,
+    padding: 20,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+  },
+  step: {
+    flexDirection: 'row',
+  },
+  stepRail: {
+    width: 24,
     alignItems: 'center',
   },
-  ctaText: {
-    color: '#161616',
-    fontFamily: 'Pretendard-Bold',
-    fontSize: 16,
+  stepLine: {
+    flex: 1,
+    width: 1,
+    marginVertical: 4,
+    backgroundColor: colors.borderStrong,
   },
-  recentSection: {
-    marginBottom: 32,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  sectionTitle: {
-    ...typography.h2,
-  },
-  viewAll: {
-    ...typography.body,
-  },
-  sessionList: {
-    gap: 12,
-  },
-  infoSection: {
-    marginBottom: 16,
-  },
-  infoCards: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 16,
-  },
-  infoCard: {
-    width: '47%',
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontFamily: 'Pretendard-SemiBold',
-    lineHeight: 20,
-    marginBottom: 4,
-  },
-  infoDesc: {
-    fontSize: 12,
-    fontFamily: 'Pretendard-Light',
-    lineHeight: 16,
+  stepBody: {
+    flex: 1,
+    marginLeft: 12,
+    paddingTop: 4,
   },
 });

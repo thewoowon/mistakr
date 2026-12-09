@@ -1,69 +1,78 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
+  FlatList,
   Pressable,
   RefreshControl,
-  Image,
-  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { typography } from '../../constants';
-import { useTheme } from '../../hooks/useTheme';
+import { colors, GUTTER, radius, typography } from '../../constants';
+import { CaseHeroCard, CaseRow, CaseTile } from '../../components/cases';
 import {
-  CompactCaseCard,
-  FeaturedCaseCard,
-  LoadingSpinner,
-  ErrorView,
-  EmptyView,
-} from '../../components';
+  Button,
+  Chip,
+  ErrorState,
+  EmptyState,
+  LoadingState,
+  SectionHeader,
+} from '../../components/ui';
+import { LogoIcon, MagnifierIcon } from '@components/Icons';
 import { useCases } from '../../hooks/useCases';
 import { HomeStackParamList } from '../../navigation/types';
-import { lightHaptic } from '../../utils';
-import { MagnifierIcon } from '@components/Icons';
-import LinearGradient from 'react-native-linear-gradient';
-import { industryMap } from '../../types/Case';
+import { industryLabel } from '../../types/Case';
+import { formatFunding, lightHaptic } from '../../utils';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Home'>;
 
-const INDUSTRIES = [
-  'All',
-  'Healthcare Tech',
-  'Real Estate Tech',
-  'Entertainment',
-  'Cryptocurrency',
-  'Consumer Tech',
-  'E-commerce',
-  'Enterprise SaaS',
-  'Clean Tech',
-  'Fintech',
-];
+const ALL = 'all';
 
 export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
-  const colors = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const [industry, setIndustry] = useState(ALL);
   const { data: cases = [], isLoading, isError, refetch } = useCases();
 
-  const featuredCase = cases[0];
-  const recentCases = cases.slice(1);
+  const featured = cases[0];
+  const recent = cases.slice(1, 7);
 
-  const [industries, setIndustries] = useState<Array<string>>(['All']);
+  const totalFunding = useMemo(
+    () => cases.reduce((sum, c) => sum + (c.totalFundingUsd ?? 0), 0),
+    [cases],
+  );
 
-  const handleCasePress = useCallback(
-    (caseId: string) => {
-      navigation.navigate('CaseDetail', { caseId });
-    },
+  // 데이터에 실제로 있는 산업만, 사례 수 많은 순
+  const industries = useMemo(() => {
+    const counts = new Map<string, number>();
+    cases.forEach(c => counts.set(c.industry, (counts.get(c.industry) ?? 0) + 1));
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [cases]);
+
+  const filtered = useMemo(
+    () => (industry === ALL ? cases : cases.filter(c => c.industry === industry)),
+    [cases, industry],
+  );
+
+  const openCase = useCallback(
+    (caseId: string) => navigation.navigate('CaseDetail', { caseId }),
     [navigation],
   );
 
-  const handleRefresh = useCallback(async () => {
+  const openSearch = useCallback(() => {
     lightHaptic();
+    navigation.getParent()?.navigate('ExploreTab');
+  }, [navigation]);
+
+  const openConsulting = useCallback(() => {
+    navigation.getParent()?.navigate('ConsultingTab');
+  }, [navigation]);
+
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
       await refetch();
@@ -72,169 +81,133 @@ export function HomeScreen() {
     }
   }, [refetch]);
 
-  const handleSearchPress = useCallback(() => {
-    (navigation as any).navigate('ExploreTab', {
-      screen: 'Explore',
-    });
-  }, [navigation]);
-
-  const searchBarHeight = insets.top + 16 + 44 + 16;
+  const topBar = (
+    <View style={[styles.topBar, { paddingTop: insets.top + 6 }]}>
+      <LogoIcon width={68} height={40} />
+      <Pressable
+        onPress={openSearch}
+        hitSlop={8}
+        style={({ pressed }) => [styles.iconButton, pressed && { backgroundColor: colors.surface3 }]}
+        accessibilityLabel="검색"
+      >
+        <MagnifierIcon width={22} height={22} color={colors.text.primary} />
+      </Pressable>
+    </View>
+  );
 
   if (isLoading) {
     return (
-      <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <LoadingSpinner />
+      <View style={styles.container}>
+        {topBar}
+        <LoadingState />
       </View>
     );
   }
 
-  if (isError || !featuredCase) {
+  if (isError || !featured) {
     return (
-      <View
-        style={[
-          styles.container,
-          { backgroundColor: colors.background, paddingTop: insets.top },
-        ]}
-      >
+      <View style={styles.container}>
+        {topBar}
         {isError ? (
-          <ErrorView
-            message="사례를 불러오지 못했어요"
-            onRetry={() => refetch()}
-          />
+          <ErrorState message="사례를 불러오지 못했어요" onRetry={() => refetch()} />
         ) : (
-          <EmptyView title="아직 등록된 사례가 없어요" />
+          <EmptyState title="아직 등록된 사례가 없어요" />
         )}
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View
-        style={[
-          StyleSheet.absoluteFill,
-          {
-            opacity: 0.45,
-          },
-        ]}
-      >
-        <View style={{ position: 'relative' }}>
-          <Image
-            source={{ uri: featuredCase.imageUrl }}
-            style={{ width: '100%', aspectRatio: 540 / 780 }}
-            resizeMode="cover"
-            blurRadius={15}
-          />
-          <LinearGradient
-            colors={[
-              'rgba(21, 21, 21, 0)',
-              'rgba(21, 21, 21, 0.15)',
-              'rgba(21, 21, 21, 0.30)',
-              'rgba(21, 21, 21, 0.60)',
-              'rgba(21, 21, 21, 1)',
-            ]}
-            locations={[0, 0.15, 0.3, 0.5, 1]}
-            style={{
-              position: 'absolute',
-              width: '100%',
-              height: 173,
-              bottom: 0,
-            }}
-          />
-        </View>
-      </View>
-
-      {/* Scrollable Content */}
+    <View style={styles.container}>
+      {topBar}
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[
-          styles.contentContainer,
-          { paddingTop: insets.top + 16 },
-        ]}
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.accent}
-            colors={[colors.accent]}
-            progressViewOffset={insets.top}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.accent} />
         }
       >
-        <View style={[styles.searchContainer]}>
-          <Pressable
-            style={styles.searchInputWrapper}
-            onPress={handleSearchPress}
-          >
-            <MagnifierIcon color={'#A4A4A4'} />
-            <Text style={styles.searchPlaceholder}>회사 이름으로 검색하기</Text>
-          </Pressable>
+        {/* 인트로 */}
+        <View style={styles.intro}>
+          <Text style={[typography.eyebrow, { color: colors.text.tertiary }]}>
+            실패 아카이브 · {cases.length}개 기업
+          </Text>
+          <View style={styles.bigNumberRow}>
+            <Text style={[typography.numberXL, { color: colors.accent }]}>
+              {formatFunding(totalFunding)}
+            </Text>
+          </View>
+          <Text style={[typography.title3, { color: colors.text.primary }]}>
+            투자받고도 사라진 돈.{'\n'}
+            <Text style={{ color: colors.text.secondary }}>같은 실수를 하지 않도록 기록해요.</Text>
+          </Text>
         </View>
-        {/* Featured Case */}
-        <View style={styles.section}>
-          <View style={{ paddingHorizontal: 20 }}>
-            <FeaturedCaseCard
-              caseData={featuredCase}
-              onPress={handleCasePress}
+
+        {/* 대표 사례 */}
+        <View style={styles.block}>
+          <CaseHeroCard caseData={featured} onPress={openCase} />
+        </View>
+
+        {/* 최근 사례 */}
+        {recent.length > 0 && (
+          <View style={styles.section}>
+            <SectionHeader title="최근 추가된 사례" />
+            <FlatList
+              data={recent}
+              horizontal
+              keyExtractor={item => item.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12 }}
+              renderItem={({ item }) => (
+                <CaseTile caseData={item} onPress={openCase} width={148} />
+              )}
+            />
+          </View>
+        )}
+
+        {/* AI 진단 유도 */}
+        <View style={styles.block}>
+          <View style={styles.cta}>
+            <Text style={[typography.eyebrow, { color: colors.accent }]}>AI 리스크 진단</Text>
+            <Text style={[typography.title2, styles.ctaTitle]}>
+              내 아이디어도{'\n'}이렇게 끝날까?
+            </Text>
+            <Text style={[typography.callout, { color: colors.text.secondary }]}>
+              아이디어를 입력하면 비슷한 길을 걸었던 회사를 찾아{'\n'}무엇을 조심해야 하는지 알려드려요.
+            </Text>
+            <Button
+              label="진단 시작하기"
+              onPress={openConsulting}
+              size="md"
+              style={{ marginTop: 18 }}
             />
           </View>
         </View>
 
-        {/* Recent Cases */}
+        {/* 전체 사례 */}
         <View style={styles.section}>
-          <FlatList
-            data={recentCases}
-            renderItem={({ item }) => (
-              <CompactCaseCard caseData={item} onPress={handleCasePress} />
-            )}
-            keyExtractor={item => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-            ItemSeparatorComponent={() => <View style={{ width: 12 }} />}
-          />
-        </View>
-
-        {/* Categories */}
-        <View style={styles.section}>
-          <View style={styles.sectionTitleContainer}>
-            <Text style={styles.sectionTitle}>산업별 탐색</Text>
-          </View>
+          <SectionHeader title="모든 사례" caption={`${filtered.length}개`} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesContainer}
+            contentContainerStyle={styles.chips}
           >
-            {INDUSTRIES.map(industry => {
-              const isSelected = industries.includes(industry);
-              return (
-                <Pressable
-                  key={industry}
-                  style={[
-                    styles.categoryChip,
-                    isSelected && styles.categoryChipSelected,
-                  ]}
-                  onPress={() => {
-                    if (isSelected) {
-                      setIndustries(industries.filter(i => i !== industry));
-                    } else {
-                      setIndustries([...industries, industry]);
-                    }
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.categoryText,
-                      isSelected && styles.categoryTextSelected,
-                    ]}
-                  >
-                    {industry === 'All' ? industry : industryMap[industry]}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            <Chip label="전체" selected={industry === ALL} onPress={() => setIndustry(ALL)} />
+            {industries.map(([key, count]) => (
+              <Chip
+                key={key}
+                label={industryLabel(key)}
+                count={count}
+                selected={industry === key}
+                onPress={() => setIndustry(key)}
+              />
+            ))}
           </ScrollView>
+          <View style={{ marginTop: 8 }}>
+            {filtered.map(item => (
+              <CaseRow key={item.id} caseData={item} onPress={openCase} />
+            ))}
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -244,100 +217,54 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
   },
-  scrollView: {
-    flex: 1,
-  },
-  contentContainer: {
-    paddingBottom: 24,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
-  },
-  title: {
-    ...typography.h1,
-  },
-  subtitle: {
-    ...typography.body,
-    marginTop: 4,
-  },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  searchInputWrapper: {
+  topBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 100,
-    borderWidth: 0.5,
-    borderColor: '#A4A4A4',
-    gap: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
+    justifyContent: 'space-between',
+    paddingHorizontal: GUTTER,
+    paddingBottom: 6,
   },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    fontSize: 14,
-    fontFamily: 'Pretendard-Regular',
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface2,
   },
-  searchPlaceholder: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: 'Pretendard-Regular',
-    color: '#A4A4A4',
+  intro: {
+    paddingHorizontal: GUTTER,
+    paddingTop: 20,
+    paddingBottom: 24,
+  },
+  // 숫자 폰트의 큰 어센더만큼 위아래 여백을 당긴다
+  bigNumberRow: {
+    marginTop: -2,
+    marginBottom: -6,
+  },
+  block: {
+    paddingHorizontal: GUTTER,
+    marginBottom: 36,
   },
   section: {
-    marginBottom: 20,
+    marginBottom: 36,
   },
-  sectionTitleContainer: {
-    paddingHorizontal: 20,
-    marginBottom: 16,
-    alignSelf: 'flex-start',
+  cta: {
+    padding: 22,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontFamily: 'Pretendard-Bold',
-    color: '#FFFFFF',
+  ctaTitle: {
+    color: colors.text.primary,
+    marginTop: 8,
+    marginBottom: 8,
   },
-  underlineStroke: {
-    height: 3,
-    borderRadius: 2,
-    marginTop: 4,
-    width: '60%',
-  },
-  horizontalList: {
-    paddingHorizontal: 20,
-  },
-  categoriesContainer: {
-    paddingHorizontal: 20,
+  chips: {
+    paddingHorizontal: GUTTER,
     gap: 8,
-  },
-  categoryChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#2A2A2A',
-    backgroundColor: '#232323',
-  },
-  categoryText: {
-    fontSize: 12,
-    fontFamily: 'Pretendard-Medium',
-    lineHeight: 20,
-    color: '#EEEEEE',
-  },
-  categoryChipSelected: {
-    backgroundColor: '#E0FB8A',
-  },
-  categoryTextSelected: {
-    color: '#1A1A1A',
-  },
-  center: {
-    justifyContent: 'center',
-    alignItems: 'center',
   },
 });

@@ -36,8 +36,8 @@ export function ChipSelector({
               {
                 backgroundColor: isSelected
                   ? colors.accent
-                  : colors.surface,
-                borderColor: isSelected ? colors.accent : colors.stroke,
+                  : colors.surface2,
+                borderColor: isSelected ? colors.accent : colors.borderStrong,
               },
             ]}
             onPress={() => onSelect(option.key)}
@@ -46,7 +46,7 @@ export function ChipSelector({
               style={[
                 styles.chipText,
                 {
-                  color: isSelected ? '#161616' : colors.text.secondary,
+                  color: isSelected ? colors.onAccent : colors.text.secondary,
                 },
               ]}>
               {option.label}

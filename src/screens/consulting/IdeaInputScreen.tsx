@@ -5,10 +5,8 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -16,8 +14,8 @@ import type {
   NativeStackNavigationProp,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
-import { useTheme } from '@hooks/index';
-import { typography } from '@constants/index';
+import { colors, GUTTER, radius, typography } from '@constants/index';
+import { Button } from '@components/ui';
 import { industryMap } from '../../types/Case';
 import { useIdeaStore } from '../../store/ideaStore';
 import { useConsultingStore } from '../../store/consultingStore';
@@ -86,7 +84,6 @@ const initialDraft: IdeaFormDraft = {
 };
 
 export function IdeaInputScreen() {
-  const colors = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<ScreenRouteProp>();
   const saveDraft = useIdeaStore(state => state.saveDraft);
@@ -168,32 +165,33 @@ export function IdeaInputScreen() {
       case 1:
         return (
           <View style={styles.stepContent}>
-            <Text style={[styles.stepTitle, { color: colors.text.primary }]}>
+            <Text style={styles.stepTitle}>
               기본 정보
             </Text>
-            <Text style={[styles.stepDesc, { color: colors.text.secondary }]}>
+            <Text style={styles.stepDesc}>
               분석할 스타트업의 기본 정보를 입력해주세요
             </Text>
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               프로젝트 이름
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.companyName}
               onChangeText={v => updateForm({ companyName: v })}
               placeholder="예: 프레시밀"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               업종
             </Text>
             <ChipSelector
@@ -202,25 +200,26 @@ export function IdeaInputScreen() {
               onSelect={v => updateForm({ industry: v })}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               한 줄 설명
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.shortDescription}
               onChangeText={v => updateForm({ shortDescription: v })}
               placeholder="어떤 서비스인지 한 줄로 설명해주세요"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               상세 설명
             </Text>
             <TextInput
@@ -228,15 +227,16 @@ export function IdeaInputScreen() {
                 styles.input,
                 styles.textArea,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.detailedDescription}
               onChangeText={v => updateForm({ detailedDescription: v })}
               placeholder="타겟 고객, 해결하려는 문제, 핵심 기능 등을 자유롭게 작성해주세요"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
               multiline
               numberOfLines={4}
               textAlignVertical="top"
@@ -247,14 +247,14 @@ export function IdeaInputScreen() {
       case 2:
         return (
           <View style={styles.stepContent}>
-            <Text style={[styles.stepTitle, { color: colors.text.primary }]}>
+            <Text style={styles.stepTitle}>
               팀 정보
             </Text>
-            <Text style={[styles.stepDesc, { color: colors.text.secondary }]}>
+            <Text style={styles.stepDesc}>
               팀 구성에 대해 알려주세요
             </Text>
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               창업자 수
             </Text>
             <StepperInput
@@ -264,7 +264,7 @@ export function IdeaInputScreen() {
               max={10}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               전체 팀 규모
             </Text>
             <StepperInput
@@ -291,14 +291,14 @@ export function IdeaInputScreen() {
       case 3:
         return (
           <View style={styles.stepContent}>
-            <Text style={[styles.stepTitle, { color: colors.text.primary }]}>
+            <Text style={styles.stepTitle}>
               비즈니스 정보
             </Text>
-            <Text style={[styles.stepDesc, { color: colors.text.secondary }]}>
+            <Text style={styles.stepDesc}>
               비즈니스 모델과 현재 상황을 알려주세요
             </Text>
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               수익 모델
             </Text>
             <ChipSelector
@@ -307,7 +307,7 @@ export function IdeaInputScreen() {
               onSelect={v => updateForm({ revenueModel: v as RevenueModel })}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               현재 단계
             </Text>
             <ChipSelector
@@ -316,25 +316,26 @@ export function IdeaInputScreen() {
               onSelect={v => updateForm({ currentStage: v as StartupStage })}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               타겟 시장
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.targetMarket}
               onChangeText={v => updateForm({ targetMarket: v })}
               placeholder="예: 25-40세 맞벌이 가정"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
+            <Text style={styles.label}>
               창업 후 경과 개월 수
             </Text>
             <StepperInput
@@ -344,16 +345,16 @@ export function IdeaInputScreen() {
               max={120}
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
-              월 반복 매출 (원, 선택)
+            <Text style={styles.label}>
+              월 매출 · MRR (원, 선택)
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.currentMrr?.toString() || ''}
@@ -361,20 +362,21 @@ export function IdeaInputScreen() {
                 updateForm({ currentMrr: v ? Number(v) : null })
               }
               placeholder="예: 2500000"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
               keyboardType="numeric"
             />
 
-            <Text style={[styles.label, { color: colors.text.secondary }]}>
-              월간 번율 (원, 선택)
+            <Text style={styles.label}>
+              월 지출 · 번레이트 (원, 선택)
             </Text>
             <TextInput
               style={[
                 styles.input,
                 {
-                  backgroundColor: colors.surface,
+                  backgroundColor: colors.surface2,
                   color: colors.text.primary,
-                  borderColor: colors.stroke,
+                  borderColor: colors.border,
                 },
               ]}
               value={form.monthlyBurnRate?.toString() || ''}
@@ -382,7 +384,8 @@ export function IdeaInputScreen() {
                 updateForm({ monthlyBurnRate: v ? Number(v) : null })
               }
               placeholder="예: 35000000"
-              placeholderTextColor={colors.text.disabled}
+              placeholderTextColor={colors.text.tertiary}
+              selectionColor={colors.accent}
               keyboardType="numeric"
             />
           </View>
@@ -391,38 +394,31 @@ export function IdeaInputScreen() {
       case 4:
         return (
           <View style={styles.stepContent}>
-            <Text style={[styles.stepTitle, { color: colors.text.primary }]}>
+            <Text style={styles.stepTitle}>
               확인
             </Text>
-            <Text style={[styles.stepDesc, { color: colors.text.secondary }]}>
+            <Text style={styles.stepDesc}>
               입력한 정보를 확인하고 분석을 시작하세요
             </Text>
 
             <View
-              style={[
-                styles.summaryCard,
-                { backgroundColor: colors.surface, borderColor: colors.stroke },
-              ]}
+              style={styles.summaryCard}
             >
               <SummaryRow
                 label="프로젝트"
                 value={form.companyName}
-                colors={colors}
               />
               <SummaryRow
                 label="업종"
                 value={industryMap[form.industry] || form.industry}
-                colors={colors}
               />
               <SummaryRow
                 label="설명"
                 value={form.shortDescription}
-                colors={colors}
               />
               <SummaryRow
                 label="팀 규모"
                 value={`창업자 ${form.founderCount}명 / 전체 ${form.teamSize}명`}
-                colors={colors}
               />
               <SummaryRow
                 label="수익 모델"
@@ -430,7 +426,6 @@ export function IdeaInputScreen() {
                   revenueModelOptions.find(o => o.key === form.revenueModel)
                     ?.label || '-'
                 }
-                colors={colors}
               />
               <SummaryRow
                 label="현재 단계"
@@ -438,20 +433,17 @@ export function IdeaInputScreen() {
                   stageOptions.find(o => o.key === form.currentStage)?.label ||
                   '-'
                 }
-                colors={colors}
               />
               {form.currentMrr != null && form.currentMrr > 0 && (
                 <SummaryRow
                   label="월 매출"
                   value={`${form.currentMrr.toLocaleString()}원`}
-                  colors={colors}
                 />
               )}
               {form.monthlyBurnRate != null && form.monthlyBurnRate > 0 && (
                 <SummaryRow
-                  label="월간 번율"
+                  label="월 지출"
                   value={`${form.monthlyBurnRate.toLocaleString()}원`}
-                  colors={colors}
                 />
               )}
             </View>
@@ -482,59 +474,32 @@ export function IdeaInputScreen() {
           {renderStep()}
         </ScrollView>
 
-        <View style={[styles.footer, { borderTopColor: colors.stroke }]}>
+        <View style={styles.footer}>
           {step > 1 && (
-            <TouchableOpacity
-              style={[styles.backButton, { borderColor: colors.stroke }]}
+            <Button
+              label="이전"
+              variant="secondary"
               onPress={handleBack}
-            >
-              <Text
-                style={[styles.backButtonText, { color: colors.text.primary }]}
-              >
-                이전
-              </Text>
-            </TouchableOpacity>
+              style={styles.backButton}
+            />
           )}
-          <TouchableOpacity
-            style={[
-              styles.nextButton,
-              {
-                backgroundColor:
-                  isStepValid() && !isSubmitting
-                    ? colors.accent
-                    : colors.text.disabled,
-              },
-              step === 1 && styles.fullWidth,
-            ]}
+          <Button
+            label={step === TOTAL_STEPS ? '진단 시작' : '다음'}
             onPress={step === TOTAL_STEPS ? handleSubmit : handleNext}
-            disabled={!isStepValid() || isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator size="small" color="#161616" />
-            ) : (
-              <Text style={styles.nextButtonText}>
-                {step === TOTAL_STEPS ? '분석 시작' : '다음'}
-              </Text>
-            )}
-          </TouchableOpacity>
+            disabled={!isStepValid()}
+            loading={isSubmitting}
+            style={styles.nextButton}
+          />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function SummaryRow({
-  label,
-  value,
-  colors,
-}: {
-  label: string;
-  value: string;
-  colors: any;
-}) {
+function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.summaryRow}>
-      <Text style={[styles.summaryLabel, { color: colors.text.secondary }]}>
+      <Text style={[styles.summaryLabel, { color: colors.text.tertiary }]}>
         {label}
       </Text>
       <Text
@@ -555,84 +520,73 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 24,
+    paddingHorizontal: GUTTER,
+    paddingTop: 8,
+    paddingBottom: 32,
   },
   stepContent: {
     gap: 4,
   },
   stepTitle: {
-    ...typography.h1,
-    marginBottom: 4,
+    ...typography.title1,
+    color: colors.text.primary,
   },
   stepDesc: {
-    ...typography.body,
-    marginBottom: 20,
+    ...typography.callout,
+    color: colors.text.tertiary,
+    marginTop: 4,
+    marginBottom: 12,
   },
   label: {
     ...typography.caption,
-    marginTop: 16,
+    color: colors.text.secondary,
+    marginTop: 20,
     marginBottom: 8,
   },
   input: {
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: 14,
-    fontSize: 15,
-    fontFamily: 'Pretendard-Medium',
+    minHeight: 50,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    ...typography.callout,
   },
   textArea: {
-    minHeight: 100,
-    paddingTop: 14,
+    minHeight: 120,
   },
   footer: {
     flexDirection: 'row',
-    padding: 16,
-    gap: 12,
-    borderTopWidth: 1,
+    paddingHorizontal: GUTTER,
+    paddingTop: 12,
+    paddingBottom: 8,
+    gap: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
   },
   backButton: {
     flex: 1,
-    paddingVertical: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  backButtonText: {
-    fontFamily: 'Pretendard-SemiBold',
-    fontSize: 16,
   },
   nextButton: {
     flex: 2,
-    paddingVertical: 16,
-    borderRadius: 18,
-    alignItems: 'center',
-  },
-  fullWidth: {
-    flex: 1,
-  },
-  nextButtonText: {
-    color: '#161616',
-    fontFamily: 'Pretendard-Bold',
-    fontSize: 16,
   },
   summaryCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    gap: 12,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+    padding: 18,
+    gap: 14,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
+    gap: 16,
   },
   summaryLabel: {
     ...typography.caption,
-    width: 80,
+    width: 72,
   },
   summaryValue: {
-    ...typography.body,
+    ...typography.callout,
     flex: 1,
     textAlign: 'right',
   },

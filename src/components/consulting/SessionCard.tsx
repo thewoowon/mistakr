@@ -1,104 +1,69 @@
 import React from 'react';
-import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
-import {useTheme} from '@hooks/index';
-import {typography} from '@constants/index';
-import type {SessionListItem} from '../../types/Consulting';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { colors, radius, typography } from '../../constants';
+import ChevronRightIcon from '../Icons/ChevronRightIcon';
+import type { SessionListItem } from '../../types/Consulting';
+import { riskColor } from './risk';
 
 interface SessionCardProps {
   session: SessionListItem;
   onPress: () => void;
 }
 
-function getRiskColor(score: number): string {
-  if (score <= 30) {return '#66BB6A';}
-  if (score <= 60) {return '#FFB020';}
-  if (score <= 80) {return '#FFA726';}
-  return '#FF5A5F';
-}
-
-export function SessionCard({session, onPress}: SessionCardProps) {
-  const colors = useTheme();
-  const riskScore = session.riskOverall ?? 0;
-  const riskColor = getRiskColor(riskScore);
-
-  const dateStr = new Date(session.createdAt).toLocaleDateString('ko-KR', {
+// 진단 기록 한 줄
+export function SessionCard({ session, onPress }: SessionCardProps) {
+  const score = session.riskOverall;
+  const tone = score != null ? riskColor(score) : colors.text.tertiary;
+  const date = new Date(session.createdAt).toLocaleDateString('ko-KR', {
+    year: 'numeric',
     month: 'short',
     day: 'numeric',
   });
+  const done = session.status === 'completed';
 
   return (
-    <TouchableOpacity
-      style={[
-        styles.card,
-        {backgroundColor: colors.surface, borderColor: colors.stroke},
-      ]}
+    <Pressable
       onPress={onPress}
-      activeOpacity={0.7}>
-      <View style={styles.header}>
-        {session.riskOverall != null && (
-          <View style={[styles.scoreBadge, {backgroundColor: riskColor + '20'}]}>
-            <Text style={[styles.scoreText, {color: riskColor}]}>
-              {riskScore}
-            </Text>
-          </View>
-        )}
-        <Text style={[styles.date, {color: colors.text.disabled}]}>
-          {dateStr}
+      style={({ pressed }) => [styles.card, pressed && { backgroundColor: colors.surface2 }]}
+    >
+      <View style={[styles.score, { borderColor: tone }]}>
+        <Text style={[typography.numberM, { color: tone }]}>{score != null ? Math.round(score) : '–'}</Text>
+      </View>
+      <View style={styles.body}>
+        <Text style={[typography.bodyStrong, { color: colors.text.primary }]} numberOfLines={1}>
+          {session.ideaName || '이름 없는 아이디어'}
+        </Text>
+        <Text style={[typography.caption, { color: colors.text.tertiary }]}>
+          {date} · {done ? '진단 완료' : '진단 중'}
+          {session.checklistTotal > 0
+            ? ` · 체크리스트 ${session.checklistCompleted}/${session.checklistTotal}`
+            : ''}
         </Text>
       </View>
-      <Text
-        style={[styles.name, {color: colors.text.primary}]}
-        numberOfLines={1}>
-        {session.ideaName}
-      </Text>
-      <View style={styles.footer}>
-        <Text style={[styles.meta, {color: colors.text.disabled}]}>
-          {session.status === 'completed' ? '분석 완료' : '분석 중'}
-        </Text>
-        {session.checklistTotal > 0 && (
-          <Text style={[styles.meta, {color: colors.text.disabled}]}>
-            체크리스트 {session.checklistCompleted}/{session.checklistTotal}
-          </Text>
-        )}
-      </View>
-    </TouchableOpacity>
+      <ChevronRightIcon width={18} height={18} color={colors.text.tertiary} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    width: 240,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-  },
-  header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 14,
+    padding: 14,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
   },
-  scoreBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
+  score: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  scoreText: {
-    fontFamily: 'Pretendard-Bold',
-    fontSize: 14,
-  },
-  date: {
-    ...typography.micro,
-  },
-  name: {
-    ...typography.h3,
-    marginBottom: 6,
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  meta: {
-    ...typography.micro,
+  body: {
+    flex: 1,
+    gap: 2,
   },
 });

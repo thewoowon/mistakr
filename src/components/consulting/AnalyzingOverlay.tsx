@@ -18,9 +18,9 @@ const PHASE_MESSAGES: Record<string, string> = {
 };
 
 const PHASE_STEPS: Record<string, string> = {
-  matching: 'Step 1/3',
-  analyzing: 'Step 2/3',
-  generating: 'Step 3/3',
+  matching: '1 / 3 단계',
+  analyzing: '2 / 3 단계',
+  generating: '3 / 3 단계',
   completed: '완료',
   failed: '실패',
 };
@@ -38,7 +38,7 @@ export function AnalyzingOverlay({phase, progress}: AnalyzingOverlayProps) {
       <Text style={[styles.message, {color: colors.text.primary}]}>
         {PHASE_MESSAGES[phase] || '분석 중...'}
       </Text>
-      <View style={[styles.progressBg, {backgroundColor: colors.stroke}]}>
+      <View style={[styles.progressBg, {backgroundColor: colors.surface3}]}>
         <View
           style={[
             styles.progressFill,

@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { typography } from '../../constants';
+import { Button } from '../../components/ui';
 import { useTheme } from '../../hooks/useTheme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -69,20 +70,20 @@ interface OnboardingSlide {
 const SLIDES: OnboardingSlide[] = [
   {
     id: '1',
-    title: '실패도 자산이에요',
-    description: '실제 스타트업 실패 사례를\n한눈에 볼 수 있는 그래프로 정리했어요',
+    title: '투자받고도\n사라진 회사들',
+    description: '테라노스, 위워크, FTX… 수십억 달러를 모으고도 무너진 회사들의 기록을 모았어요.',
     iconType: 'graph',
   },
   {
     id: '2',
-    title: '타임라인으로 쭉 보세요',
-    description: '어떤 일이 있었는지\n시간순으로 따라가 볼 수 있어요',
+    title: '무너지는 순간을\n시간순으로',
+    description: '창업부터 폐업까지, 결정적인 사건을 타임라인으로 따라가 볼 수 있어요.',
     iconType: 'timeline',
   },
   {
     id: '3',
-    title: '같은 실수, 반복하지 마세요',
-    description: '남의 실패에서 배우면\n내 성공 확률이 올라가요',
+    title: '내 아이디어는\n괜찮을까?',
+    description: '아이디어를 입력하면 닮은 실패 사례를 찾아 지금 조심해야 할 것을 알려드려요.',
     iconType: 'learning',
   },
 ];
@@ -134,9 +135,12 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
 
   const renderSlide = ({ item }: { item: OnboardingSlide }) => (
     <View style={styles.slide}>
-      <View style={[styles.iconContainer, { backgroundColor: colors.surface, borderColor: colors.stroke }]}>
-        {renderIcon(item.iconType)}
+      <View style={styles.illustration}>
+        <View style={styles.iconScale}>{renderIcon(item.iconType)}</View>
       </View>
+      <Text style={[typography.eyebrow, { color: colors.accent, marginBottom: 12 }]}>
+        {item.id.padStart(2, '0')} / {String(SLIDES.length).padStart(2, '0')}
+      </Text>
       <Text style={[styles.title, { color: colors.text.primary }]}>{item.title}</Text>
       <Text style={[styles.description, { color: colors.text.secondary }]}>{item.description}</Text>
     </View>
@@ -145,7 +149,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
   return (
     <View style={[styles.container, { paddingTop: insets.top, backgroundColor: colors.background }]}>
       {/* Skip Button */}
-      <Pressable style={styles.skipButton} onPress={handleSkip}>
+      <Pressable style={[styles.skipButton, { top: insets.top + 8 }]} onPress={handleSkip} hitSlop={8}>
         <Text style={[styles.skipText, { color: colors.text.secondary }]}>건너뛰기</Text>
       </Pressable>
 
@@ -170,7 +174,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
             key={index}
             style={[
               styles.dot,
-              { backgroundColor: colors.stroke },
+              { backgroundColor: colors.surface3 },
               currentIndex === index && [styles.dotActive, { backgroundColor: colors.accent }],
             ]}
           />
@@ -179,14 +183,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
 
       {/* Bottom Section */}
       <View style={[styles.bottomSection, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable
-          style={[styles.nextButton, { backgroundColor: colors.accent, shadowColor: colors.accentGlow }]}
-          onPress={handleNext}
-        >
-          <Text style={styles.nextButtonText}>
-            {currentIndex === SLIDES.length - 1 ? '시작하기' : '다음'}
-          </Text>
-        </Pressable>
+        <Button label={currentIndex === SLIDES.length - 1 ? '시작하기' : '다음'} onPress={handleNext} />
       </View>
     </View>
   );
@@ -198,70 +195,49 @@ const styles = StyleSheet.create({
   },
   skipButton: {
     position: 'absolute',
-    top: 60,
     right: 20,
     zIndex: 10,
     padding: 8,
   },
   skipText: {
-    ...typography.body,
+    ...typography.callout,
   },
   slide: {
     width: SCREEN_WIDTH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 40,
+    justifyContent: 'flex-end',
+    paddingHorizontal: 24,
+    paddingBottom: 32,
   },
-  iconContainer: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
+  illustration: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 40,
-    borderWidth: 1,
+  },
+  iconScale: {
+    transform: [{ scale: 1.8 }],
   },
   title: {
-    ...typography.h1,
-    textAlign: 'center',
-    marginBottom: 16,
+    ...typography.display,
+    marginBottom: 14,
   },
   description: {
     ...typography.body,
-    textAlign: 'center',
-    lineHeight: 24,
   },
   pagination: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 32,
+    gap: 6,
+    paddingHorizontal: 24,
+    marginBottom: 24,
   },
   dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   dotActive: {
-    width: 24,
+    width: 20,
   },
   bottomSection: {
     paddingHorizontal: 24,
-  },
-  nextButton: {
-    paddingVertical: 16,
-    height: 56,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 24,
-    elevation: 6,
-  },
-  nextButtonText: {
-    ...typography.body,
-    color: '#161616',
-    fontWeight: '700',
   },
 });

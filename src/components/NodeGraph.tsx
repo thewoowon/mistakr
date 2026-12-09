@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { View, StyleSheet, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Dimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useSharedValue,
@@ -7,17 +7,17 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 import Svg, { Circle, Line, Text as SvgText, G } from 'react-native-svg';
-import { Node, Edge, LayoutNode } from '../types';
+import { Node, Edge, LayoutNode, NodeType } from '../types';
 import {
   layoutNodes,
   getNodeColor,
   NODE_RADIUS,
   filterNodesByTime,
 } from '../utils/graphLayout';
-import { colors } from '../constants';
+import { colors, typography } from '../constants';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const GRAPH_HEIGHT = 380;
+const GRAPH_HEIGHT = 300;
 const CONTAINER_PADDING = 8;
 
 const MIN_SCALE = 0.5;
@@ -139,8 +139,8 @@ export function NodeGraph({
                   y1={fromNode.y}
                   x2={toNode.x}
                   y2={toNode.y}
-                  stroke={colors.stroke}
-                  strokeWidth={2}
+                  stroke="rgba(255,255,255,0.22)"
+                  strokeWidth={1.5}
                   strokeDasharray={
                     edge.edgeType === 'cause' ? '5,5' : undefined
                   }
@@ -150,38 +150,27 @@ export function NodeGraph({
 
             {/* Nodes */}
             {displayNodes.map((node: LayoutNode) => (
+              // 그래프는 "무너지는 모양"만 보여준다. 사건 내용은 노드를 눌러 모달로 본다.
               <G key={node.id} onPress={() => onNodePress?.(node)}>
-                {/* Node circle */}
+                <Circle cx={node.x} cy={node.y} r={NODE_RADIUS + 12} fill="transparent" />
                 <Circle
                   cx={node.x}
                   cy={node.y}
                   r={NODE_RADIUS}
                   fill={getNodeColor(node.nodeType)}
+                  stroke={colors.surface}
+                  strokeWidth={3}
                 />
-
-                {/* Node label */}
-                <SvgText
-                  x={node.x}
-                  y={node.y + NODE_RADIUS + 16}
-                  fontSize={11}
-                  fill={colors.text.secondary}
-                  textAnchor="middle"
-                >
-                  {node.label.length > 12
-                    ? node.label.substring(0, 12) + '...'
-                    : node.label}
-                </SvgText>
-
-                {/* Date label */}
                 {node.date && (
                   <SvgText
                     x={node.x}
-                    y={node.y + NODE_RADIUS + 30}
-                    fontSize={9}
-                    fill={colors.text.disabled}
+                    y={node.y + NODE_RADIUS + 16}
+                    fontSize={11}
+                    fontWeight="600"
+                    fill={colors.text.secondary}
                     textAnchor="middle"
                   >
-                    {node.date}
+                    {node.date.slice(0, 4)}
                   </SvgText>
                 )}
               </G>
@@ -189,20 +178,56 @@ export function NodeGraph({
           </Svg>
         </Animated.View>
       </GestureDetector>
+      <View style={styles.legend} pointerEvents="none">
+        {LEGEND.map(item => (
+          <View key={item.type} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: getNodeColor(item.type) }]} />
+            <Text style={styles.legendText}>{item.label}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
 
+const LEGEND: { type: NodeType; label: string }[] = [
+  { type: 'start', label: '시작' },
+  { type: 'funding', label: '투자' },
+  { type: 'crisis', label: '위기' },
+  { type: 'shutdown', label: '폐업' },
+];
+
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.black,
+    backgroundColor: colors.surface,
     borderRadius: 20,
     padding: 8,
     overflow: 'hidden',
-    borderWidth: 0.5,
-    borderColor: '#A4A4A4',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
   },
   graphContainer: {
     flex: 1,
+  },
+  legend: {
+    position: 'absolute',
+    top: 12,
+    right: 14,
+    flexDirection: 'row',
+    gap: 10,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  legendDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  legendText: {
+    ...typography.micro,
+    color: colors.text.tertiary,
   },
 });

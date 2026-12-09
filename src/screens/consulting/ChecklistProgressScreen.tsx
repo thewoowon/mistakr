@@ -35,7 +35,7 @@ export function ChecklistProgressScreen() {
     return (
       <SafeAreaView
         style={[styles.container, {backgroundColor: colors.background}]}>
-        <Text style={{color: colors.text.primary}}>세션을 찾을 수 없습니다</Text>
+        <Text style={{color: colors.text.primary}}>진단 결과를 불러오는 중이에요</Text>
       </SafeAreaView>
     );
   }
@@ -56,7 +56,7 @@ export function ChecklistProgressScreen() {
         <View
           style={[
             styles.progressCard,
-            {backgroundColor: colors.surface, borderColor: colors.stroke},
+            {backgroundColor: colors.surface, borderColor: 'transparent'},
           ]}>
           <View style={styles.progressHeader}>
             <Text style={[styles.progressTitle, {color: colors.text.primary}]}>
@@ -66,7 +66,7 @@ export function ChecklistProgressScreen() {
               {progressPercent}%
             </Text>
           </View>
-          <View style={[styles.progressBar, {backgroundColor: colors.stroke}]}>
+          <View style={[styles.progressBar, {backgroundColor: colors.surface3}]}>
             <View
               style={[
                 styles.progressFill,

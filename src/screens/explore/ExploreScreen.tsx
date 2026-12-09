@@ -1,174 +1,78 @@
-import React, { useState, useCallback, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  FlatList,
-  ScrollView,
-  Pressable,
-} from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import Svg, { Path, Circle } from 'react-native-svg';
-import { typography } from '../../constants';
-import { useTheme } from '../../hooks/useTheme';
-import { FlexCaseCard } from '../../components';
+import { colors, GUTTER, typography } from '../../constants';
+import { CaseRow } from '../../components/cases';
+import {
+  Chip,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  PageHeader,
+  SearchField,
+} from '../../components/ui';
 import { useCases } from '../../hooks/useCases';
-import { LoadingSpinner, ErrorView } from '../../components';
-import { Case } from '../../types';
+import type { Case } from '../../types';
+import { failureLabel, industryLabel } from '../../types/Case';
 import { lightHaptic } from '../../utils';
-import { MagnifierIcon } from '@components/Icons';
-import { failureTypeMap, industryMap } from '../../types/Case';
 
-const INDUSTRIES = [
-  'All',
-  'Healthcare Tech',
-  'Real Estate Tech',
-  'Entertainment',
-  'Cryptocurrency',
-  'Consumer Tech',
-  'E-commerce',
-  'Enterprise SaaS',
-  'Clean Tech',
-  'Fintech',
-];
+const ALL = 'all';
+type Sort = 'recent' | 'funding';
 
-const FAILURE_TYPES = [
-  'All',
-  'fraud',
-  'technology',
-  'market',
-  'governance',
-  'product',
-];
-
-const FUNDING_RANGES = [
-  { label: 'All', min: 0, max: Infinity },
-  { label: '< $100M', min: 0, max: 100000000 },
-  { label: '$100M - $1B', min: 100000000, max: 1000000000 },
-  { label: '> $1B', min: 1000000000, max: Infinity },
-];
-
-function SearchIcon({ color }: { color: string }) {
-  return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-      <Circle cx="11" cy="11" r="8" stroke={color} strokeWidth={2} />
-      <Path
-        d="M21 21l-4.35-4.35"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
-interface FilterChipProps {
-  label: string;
-  isSelected: boolean;
-  onPress: () => void;
-  colors: ReturnType<typeof useTheme>;
-  variant: 'industry' | 'failure' | 'Investment';
-}
-
-function FilterChip({
-  label,
-  isSelected,
-  onPress,
-  colors,
-  variant,
-}: FilterChipProps) {
-  const handlePress = () => {
-    lightHaptic();
-    onPress();
-  };
-
-  return (
-    <Pressable
-      style={[
-        styles.filterChip,
-        { backgroundColor: colors.surface2, borderColor: colors.stroke },
-        isSelected && {
-          backgroundColor: colors.accent,
-          borderColor: colors.accent,
-        },
-      ]}
-      onPress={handlePress}
-    >
-      <Text
-        style={[
-          styles.filterChipText,
-          { color: colors.text.secondary },
-          isSelected && { color: '#161616' },
-        ]}
-      >
-        {variant === 'industry' && label === 'All' ? label : industryMap[label]}
-        {variant === 'failure' && label === 'All'
-          ? label
-          : failureTypeMap[label]}
-        {variant === 'Investment' && label}
-      </Text>
-    </Pressable>
-  );
+function countBy(cases: Case[], pick: (c: Case) => string[]) {
+  const counts = new Map<string, number>();
+  cases.forEach(c => pick(c).forEach(k => counts.set(k, (counts.get(k) ?? 0) + 1)));
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
 }
 
 export function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const colors = useTheme();
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedIndustry, setSelectedIndustry] = useState('All');
-  const [selectedFailureType, setSelectedFailureType] = useState('All');
-  const [selectedFundingRange, setSelectedFundingRange] = useState(
-    FUNDING_RANGES[0],
-  );
-
   const { data: cases = [], isLoading, isError, refetch } = useCases();
 
-  const filteredCases = useMemo(() => {
-    return cases.filter(c => {
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
-        const matchesSearch =
-          c.companyName.toLowerCase().includes(query) ||
-          c.koreanCompanyName.toLowerCase().includes(query) ||
-          c.industry.toLowerCase().includes(query) ||
-          c.shortDescription.toLowerCase().includes(query);
-        if (!matchesSearch) return false;
-      }
+  const [query, setQuery] = useState('');
+  const [industry, setIndustry] = useState(ALL);
+  const [failureType, setFailureType] = useState(ALL);
+  const [sort, setSort] = useState<Sort>('recent');
 
-      if (selectedIndustry !== 'All' && c.industry !== selectedIndustry) {
-        return false;
-      }
+  const industries = useMemo(() => countBy(cases, c => [c.industry]), [cases]);
+  const failureTypes = useMemo(() => countBy(cases, c => c.failureTypes), [cases]);
 
-      if (
-        selectedFailureType !== 'All' &&
-        !c.failureTypes.includes(selectedFailureType)
-      ) {
-        return false;
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = cases.filter(c => {
+      if (q) {
+        const haystack = [
+          c.companyName,
+          c.koreanCompanyName,
+          c.industry,
+          industryLabel(c.industry),
+          c.shortDescription,
+        ]
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
       }
-
-      const funding = c.totalFundingUsd || 0;
-      if (
-        funding < selectedFundingRange.min ||
-        funding > selectedFundingRange.max
-      ) {
-        return false;
-      }
-
+      if (industry !== ALL && c.industry !== industry) return false;
+      if (failureType !== ALL && !c.failureTypes.includes(failureType)) return false;
       return true;
     });
-  }, [
-    cases,
-    searchQuery,
-    selectedIndustry,
-    selectedFailureType,
-    selectedFundingRange,
-  ]);
+    if (sort === 'funding') {
+      return [...list].sort((a, b) => (b.totalFundingUsd ?? 0) - (a.totalFundingUsd ?? 0));
+    }
+    return list;
+  }, [cases, query, industry, failureType, sort]);
 
-  const handleCasePress = useCallback(
+  const filtersActive = !!query || industry !== ALL || failureType !== ALL;
+
+  const resetFilters = useCallback(() => {
+    setQuery('');
+    setIndustry(ALL);
+    setFailureType(ALL);
+  }, []);
+
+  const openCase = useCallback(
     (caseId: string) => {
       (navigation as any).navigate('HomeTab', {
         screen: 'CaseDetail',
@@ -178,245 +82,162 @@ export function ExploreScreen() {
     [navigation],
   );
 
-  const renderCaseItem = useCallback(
-    ({ item, index }: { item: Case; index: number }) => {
-      const isLastOdd =
-        filteredCases.length % 2 === 1 && index === filteredCases.length - 1;
-      return (
-        <View style={[styles.caseItemContainer, isLastOdd && styles.halfWidth]}>
-          <FlexCaseCard caseData={item} onPress={handleCasePress} />
+  const header = (
+    <View>
+      <View style={styles.search}>
+        <SearchField value={query} onChangeText={setQuery} />
+      </View>
+
+      <FilterRow label="산업">
+        <Chip label="전체" selected={industry === ALL} onPress={() => setIndustry(ALL)} />
+        {industries.map(([key]) => (
+          <Chip
+            key={key}
+            label={industryLabel(key)}
+            selected={industry === key}
+            onPress={() => setIndustry(industry === key ? ALL : key)}
+          />
+        ))}
+      </FilterRow>
+
+      <FilterRow label="실패 원인">
+        <Chip label="전체" selected={failureType === ALL} onPress={() => setFailureType(ALL)} />
+        {failureTypes.map(([key]) => (
+          <Chip
+            key={key}
+            label={failureLabel(key)}
+            selected={failureType === key}
+            onPress={() => setFailureType(failureType === key ? ALL : key)}
+          />
+        ))}
+      </FilterRow>
+
+      <View style={styles.resultsBar}>
+        <Text style={[typography.caption, { color: colors.text.secondary }]}>
+          <Text style={{ color: colors.text.primary, fontFamily: 'Pretendard-SemiBold' }}>
+            {results.length}
+          </Text>
+          개 사례
+        </Text>
+        <View style={styles.sortGroup}>
+          <SortButton label="최신순" active={sort === 'recent'} onPress={() => setSort('recent')} />
+          <View style={styles.sortDivider} />
+          <SortButton label="투자금순" active={sort === 'funding'} onPress={() => setSort('funding')} />
         </View>
-      );
-    },
-    [handleCasePress, filteredCases.length],
+      </View>
+    </View>
   );
 
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingTop: insets.top + 16, backgroundColor: colors.background },
-      ]}
-    >
-      {/* Search Bar */}
-      <View style={[styles.searchContainer]}>
-        <View style={styles.searchInputWrapper}>
-          <MagnifierIcon color={'#A4A4A4'} />
-          <TextInput
-            style={[styles.searchInput, { color: '#FFFFFF' }]}
-            placeholder="회사 이름으로 검색하기"
-            placeholderTextColor={'#A4A4A4'}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-      </View>
-
-      {/* Filters */}
-      <View style={styles.filtersSection}>
-        {/* Industry Filter */}
-        <View style={styles.filterGroup}>
-          <Text style={styles.filterLabel}>산업별</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterChips}
-          >
-            {INDUSTRIES.map(industry => (
-              <FilterChip
-                key={industry}
-                label={industry}
-                isSelected={selectedIndustry === industry}
-                onPress={() => setSelectedIndustry(industry)}
-                colors={colors}
-                variant="industry"
-              />
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Failure Type Filter */}
-        <View style={styles.filterGroup}>
-          <Text style={styles.filterLabel}>실패유형</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterChips}
-          >
-            {FAILURE_TYPES.map(type => (
-              <FilterChip
-                key={type}
-                label={type}
-                isSelected={selectedFailureType === type}
-                onPress={() => setSelectedFailureType(type)}
-                colors={colors}
-                variant="failure"
-              />
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Funding Range Filter */}
-        <View style={styles.filterGroup}>
-          <Text style={styles.filterLabel}>투자금액</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.filterChips}
-          >
-            {FUNDING_RANGES.map(range => (
-              <FilterChip
-                key={range.label}
-                label={range.label}
-                isSelected={selectedFundingRange.label === range.label}
-                onPress={() => setSelectedFundingRange(range)}
-                colors={colors}
-                variant="Investment"
-              />
-            ))}
-          </ScrollView>
-        </View>
-      </View>
-
-      {/* Results */}
-      <View style={[styles.resultsHeader, { borderTopColor: colors.stroke }]}>
-        <Text style={[styles.resultsCount, { color: colors.text.secondary }]}>
-          {filteredCases.length}{' '}
-          {filteredCases.length === 1 ? 'result' : 'results'}
-        </Text>
-      </View>
-
-      <FlatList
-        data={filteredCases}
-        renderItem={renderCaseItem}
-        keyExtractor={item => item.id}
-        numColumns={2}
-        columnWrapperStyle={styles.columnWrapper}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-          isLoading ? (
-            <LoadingSpinner />
-          ) : isError ? (
-            <ErrorView
-              message="사례를 불러오지 못했어요"
-              onRetry={() => refetch()}
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <PageHeader title="탐색" />
+      {isLoading ? (
+        <LoadingState />
+      ) : isError ? (
+        <ErrorState message="사례를 불러오지 못했어요" onRetry={() => refetch()} />
+      ) : (
+        <FlatList
+          data={results}
+          keyExtractor={item => item.id}
+          renderItem={({ item }) => <CaseRow caseData={item} onPress={openCase} />}
+          ListHeaderComponent={header}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 32 }}
+          ListEmptyComponent={
+            <EmptyState
+              compact
+              title="조건에 맞는 사례가 없어요"
+              message="검색어나 필터를 바꿔보세요"
+              actionLabel={filtersActive ? '필터 초기화' : undefined}
+              onAction={resetFilters}
             />
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Text
-                style={[styles.emptyText, { color: colors.text.secondary }]}
-              >
-                No cases found
-              </Text>
-              <Text
-                style={[styles.emptySubtext, { color: colors.text.disabled }]}
-              >
-                Try adjusting your filters
-              </Text>
-            </View>
-          )
-        }
-      />
+          }
+        />
+      )}
     </View>
+  );
+}
+
+function FilterRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.filterRow}>
+      <Text style={[typography.micro, styles.filterLabel]}>{label}</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+        keyboardShouldPersistTaps="handled"
+      >
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+function SortButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      hitSlop={6}
+      onPress={() => {
+        lightHaptic();
+        onPress();
+      }}
+    >
+      <Text
+        style={[
+          typography.caption,
+          { color: active ? colors.text.primary : colors.text.tertiary },
+          active && { fontFamily: 'Pretendard-SemiBold' },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
   },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 8,
+  search: {
+    paddingHorizontal: GUTTER,
+    marginBottom: 16,
   },
-  title: {
-    ...typography.h1,
-  },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  searchInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 100,
-    borderWidth: 0.5,
-    borderColor: '#A4A4A4',
-    gap: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    fontSize: 14,
-    fontFamily: 'Pretendard-Regular',
-  },
-  filtersSection: {
-    paddingBottom: 8,
-  },
-  filterGroup: {
-    marginBottom: 12,
+  filterRow: {
+    marginBottom: 14,
   },
   filterLabel: {
-    fontSize: 14,
-    fontFamily: 'Pretendard-Bold',
-    paddingHorizontal: 16,
-    marginBottom: 10,
-    color: 'white',
+    color: colors.text.tertiary,
+    paddingHorizontal: GUTTER,
+    marginBottom: 8,
   },
-  filterChips: {
-    paddingHorizontal: 20,
+  chips: {
+    paddingHorizontal: GUTTER,
     gap: 8,
   },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#2A2A2A',
-    backgroundColor: '#232323',
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontFamily: 'Pretendard-Medium',
-    lineHeight: 20,
-    color: '#EEEEEE',
-  },
-  resultsHeader: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderTopWidth: 1,
-  },
-  resultsCount: {
-    ...typography.caption,
-  },
-  listContent: {
-    padding: 16,
-    paddingTop: 8,
-  },
-  columnWrapper: {
-    gap: 12,
-  },
-  caseItemContainer: {
-    flex: 1,
-    marginBottom: 12,
-  },
-  halfWidth: {
-    flex: 0.5,
-  },
-  emptyContainer: {
+  resultsBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 48,
+    justifyContent: 'space-between',
+    marginHorizontal: GUTTER,
+    marginTop: 6,
+    marginBottom: 6,
+    paddingTop: 16,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
   },
-  emptyText: {
-    ...typography.h3,
+  sortGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
-  emptySubtext: {
-    ...typography.body,
-    marginTop: 4,
+  sortDivider: {
+    width: StyleSheet.hairlineWidth,
+    height: 10,
+    backgroundColor: colors.borderStrong,
   },
 });

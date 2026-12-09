@@ -16,13 +16,13 @@ export function ToggleRow({label, value, onToggle}: ToggleRowProps) {
     <View
       style={[
         styles.container,
-        {borderBottomColor: colors.stroke},
+        {borderBottomColor: colors.border},
       ]}>
       <Text style={[styles.label, {color: colors.text.primary}]}>{label}</Text>
       <Switch
         value={value}
         onValueChange={onToggle}
-        trackColor={{false: colors.stroke, true: colors.accent}}
+        trackColor={{false: colors.surface3, true: colors.accent}}
         thumbColor="#FFFFFF"
       />
     </View>

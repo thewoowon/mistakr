@@ -1,45 +1,30 @@
-import React, { useCallback, useState, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, TextInput } from 'react-native';
+import React, { useCallback, useMemo } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { typography } from '../../constants';
-import { useTheme } from '../../hooks/useTheme';
-import { FlexCaseCard } from '../../components';
+import { colors, GUTTER } from '../../constants';
+import { CaseTile } from '../../components/cases';
+import { EmptyState, LoadingState, PageHeader } from '../../components/ui';
+import { BookmarkIcon } from '@components/Icons';
 import { useBookmarksStore } from '../../store';
 import { useCases } from '../../hooks/useCases';
-import { Case } from '../../types';
-import { HomeStackParamList } from '../../navigation/types';
-import { BookmarkIcon, MagnifierIcon } from '@components/Icons';
-
-type NavigationProp = NativeStackNavigationProp<HomeStackParamList, 'Home'>;
 
 export function SavedScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation<NavigationProp>();
-  const colors = useTheme();
-  const { bookmarkedCaseIds } = useBookmarksStore();
-  const [searchQuery, setSearchQuery] = useState('');
+  const navigation = useNavigation();
+  const bookmarkedCaseIds = useBookmarksStore(s => s.bookmarkedCaseIds);
+  const { data: cases = [], isLoading } = useCases();
 
-  const { data: cases = [] } = useCases();
+  // 최근에 저장한 순서대로
+  const saved = useMemo(() => {
+    const byId = new Map(cases.map(c => [c.caseId, c]));
+    return [...bookmarkedCaseIds]
+      .reverse()
+      .map(id => byId.get(id))
+      .filter((c): c is NonNullable<typeof c> => !!c);
+  }, [cases, bookmarkedCaseIds]);
 
-  const savedCases = useMemo(() => {
-    const bookmarked = cases.filter(c =>
-      bookmarkedCaseIds.includes(c.caseId),
-    );
-
-    if (!searchQuery) return bookmarked;
-
-    const query = searchQuery.toLowerCase();
-    return bookmarked.filter(
-      c =>
-        c.companyName.toLowerCase().includes(query) ||
-        c.koreanCompanyName?.toLowerCase().includes(query) ||
-        c.industry.toLowerCase().includes(query),
-    );
-  }, [cases, bookmarkedCaseIds, searchQuery]);
-
-  const handleCasePress = useCallback(
+  const openCase = useCallback(
     (caseId: string) => {
       (navigation as any).navigate('HomeTab', {
         screen: 'CaseDetail',
@@ -49,59 +34,46 @@ export function SavedScreen() {
     [navigation],
   );
 
-  const renderCaseItem = useCallback(
-    ({ item, index }: { item: Case; index: number }) => {
-      const isLastOdd = savedCases.length % 2 === 1 && index === savedCases.length - 1;
-      return (
-        <View style={[styles.caseItemContainer, isLastOdd && styles.halfWidth]}>
-          <FlexCaseCard caseData={item} onPress={handleCasePress} />
-        </View>
-      );
-    },
-    [handleCasePress, savedCases.length],
-  );
+  const goExplore = useCallback(() => {
+    (navigation as any).navigate('ExploreTab');
+  }, [navigation]);
 
   return (
-    <View
-      style={[
-        styles.container,
-        { paddingTop: insets.top + 16, backgroundColor: colors.background },
-      ]}
-    >
-      {/* Search Bar */}
-      <View style={[styles.searchContainer]}>
-        <View style={styles.searchInputWrapper}>
-          <MagnifierIcon color={'#A4A4A4'} />
-          <TextInput
-            style={[styles.searchInput, { color: '#FFFFFF' }]}
-            placeholder="회사 이름으로 검색하기"
-            placeholderTextColor={'#A4A4A4'}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
-      </View>
-
-      {savedCases.length > 0 ? (
-        <FlatList
-          data={savedCases}
-          renderItem={renderCaseItem}
-          keyExtractor={item => item.id}
-          numColumns={2}
-          columnWrapperStyle={styles.columnWrapper}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <PageHeader
+        title="북마크"
+        subtitle={saved.length > 0 ? `저장한 사례 ${saved.length}개` : undefined}
+      />
+      {isLoading ? (
+        <LoadingState />
+      ) : saved.length === 0 ? (
+        <EmptyState
+          icon={<BookmarkIcon color={colors.text.tertiary} width={40} height={40} />}
+          title="아직 저장한 사례가 없어요"
+          message={'다시 보고 싶은 사례에서\n북마크 버튼을 눌러보세요'}
+          actionLabel="사례 둘러보기"
+          onAction={goExplore}
         />
       ) : (
-        <View style={styles.emptyContainer}>
-          <BookmarkIcon color={colors.text.accent} width={48} height={48} />
-          <Text style={[styles.emptyTitle, { color: colors.text.secondary }]}>
-            아직 케이스가 없어요
-          </Text>
-          <Text style={[styles.emptySubtext, { color: colors.text.disabled }]}>
-            나중에 볼 수 있도록 케이스를 저장하세요!
-          </Text>
-        </View>
+        <FlatList
+          data={saved}
+          keyExtractor={item => item.id}
+          numColumns={2}
+          columnWrapperStyle={styles.column}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item, index }) => (
+            <View
+              style={[
+                styles.cell,
+                // 홀수 개일 때 마지막 칸이 가로로 늘어나지 않게
+                saved.length % 2 === 1 && index === saved.length - 1 && styles.half,
+              ]}
+            >
+              <CaseTile caseData={item} onPress={openCase} />
+            </View>
+          )}
+        />
       )}
     </View>
   );
@@ -110,73 +82,21 @@ export function SavedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: colors.background,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 16,
+  list: {
+    paddingHorizontal: GUTTER,
+    paddingBottom: 32,
+    gap: 24,
   },
-  title: {
-    ...typography.h1,
-  },
-  count: {
-    ...typography.caption,
-  },
-  listContent: {
-    padding: 16,
-    paddingTop: 0,
-  },
-  columnWrapper: {
+  column: {
     gap: 12,
   },
-  caseItemContainer: {
+  cell: {
     flex: 1,
-    marginBottom: 12,
   },
-  halfWidth: {
-    flex: 0.5,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontFamily: 'Pretendard-SemiBold',
-    lineHeight: 20,
-    marginTop: 10,
-  },
-  emptySubtext: {
-    fontSize: 12,
-    fontFamily: 'Pretendard-Regular',
-    lineHeight: 16,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-  },
-  searchInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 100,
-    borderWidth: 0.5,
-    borderColor: '#A4A4A4',
-    gap: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  },
-  searchInput: {
-    flex: 1,
-    padding: 0,
-    fontSize: 14,
-    fontFamily: 'Pretendard-Regular',
+  half: {
+    maxWidth: '50%',
+    paddingRight: 6,
   },
 });

@@ -1,7 +1,7 @@
 import React from 'react';
 import {View, Text, TouchableOpacity, StyleSheet} from 'react-native';
 import {useTheme} from '@hooks/index';
-import {typography} from '@constants/index';
+import {palette, typography} from '@constants/index';
 import type {ChecklistItem, ChecklistPriority} from '../../types/Consulting';
 
 interface ChecklistItemRowProps {
@@ -10,10 +10,10 @@ interface ChecklistItemRowProps {
 }
 
 const PRIORITY_COLORS: Record<ChecklistPriority, string> = {
-  critical: '#FF5A5F',
-  high: '#FFA726',
-  medium: '#FFB020',
-  low: '#66BB6A',
+  critical: palette.red,
+  high: palette.amber,
+  medium: palette.stone,
+  low: palette.green,
 };
 
 const PRIORITY_LABELS: Record<ChecklistPriority, string> = {
@@ -31,7 +31,7 @@ export function ChecklistItemRow({item, onToggle}: ChecklistItemRowProps) {
     <TouchableOpacity
       style={[
         styles.container,
-        {borderBottomColor: colors.stroke},
+        {borderBottomColor: colors.border},
       ]}
       onPress={onToggle}
       activeOpacity={0.7}>
@@ -39,7 +39,7 @@ export function ChecklistItemRow({item, onToggle}: ChecklistItemRowProps) {
         style={[
           styles.checkbox,
           {
-            borderColor: item.isCompleted ? colors.accent : colors.stroke,
+            borderColor: item.isCompleted ? colors.accent : colors.borderStrong,
             backgroundColor: item.isCompleted
               ? colors.accent
               : 'transparent',
@@ -90,21 +90,21 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     paddingVertical: 16,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 12,
     alignItems: 'flex-start',
   },
   checkbox: {
     width: 24,
     height: 24,
-    borderRadius: 6,
-    borderWidth: 2,
+    borderRadius: 7,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
   checkmark: {
-    color: '#161616',
+    color: palette.ink,
     fontSize: 14,
     fontFamily: 'Pretendard-Bold',
   },

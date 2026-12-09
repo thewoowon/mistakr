@@ -38,7 +38,7 @@ export function StepperInput({
     <View
       style={[
         styles.container,
-        {backgroundColor: colors.surface, borderColor: colors.stroke},
+        {backgroundColor: colors.surface2, borderColor: colors.border},
       ]}>
       <TouchableOpacity
         style={[styles.button, {borderRightColor: colors.stroke}]}
