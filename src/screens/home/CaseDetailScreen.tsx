@@ -10,27 +10,62 @@ import {
   TimelineSlider,
   NodeDetailModal,
   BookmarkButton,
+  LoadingSpinner,
+  ErrorView,
 } from '../../components';
-import {
-  mockCases,
-  mockNodes,
-  mockEdges,
-  mockLessons,
-} from '../../data/mockCases';
+import { useCaseDetail } from '../../hooks/useCases';
 import { LayoutNode } from '../../types';
+import type { CaseWithDetails } from '../../types/Case';
 import { getTimeRange } from '../../utils';
 
 type Props = NativeStackScreenProps<HomeStackParamList, 'CaseDetail'>;
 
 export function CaseDetailScreen({ route, navigation }: Props) {
   const { caseId } = route.params;
+  const colors = useTheme();
+  const { data, isLoading, isError, refetch } = useCaseDetail(caseId);
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <LoadingSpinner />
+      </View>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <ErrorView
+          message="사례를 불러오지 못했어요"
+          onRetry={() => refetch()}
+        />
+      </View>
+    );
+  }
+
+  // 데이터가 준비된 뒤 마운트해야 타임라인 초기값(timeRange.max)이 올바르게 잡힌다
+  return (
+    <CaseDetailContent
+      caseData={data}
+      caseId={caseId}
+      navigation={navigation}
+    />
+  );
+}
+
+function CaseDetailContent({
+  caseData,
+  caseId,
+  navigation,
+}: {
+  caseData: CaseWithDetails;
+  caseId: string;
+  navigation: Props['navigation'];
+}) {
   const insets = useSafeAreaInsets();
   const colors = useTheme();
-
-  const caseData = mockCases.find(c => c.caseId === caseId);
-  const nodes = mockNodes.filter(n => n.caseId === caseId);
-  const edges = mockEdges.filter(e => e.caseId === caseId);
-  const lessons = mockLessons.filter(l => l.caseId === caseId);
+  const { nodes, edges, lessons } = caseData;
 
   const timeRange = useMemo(() => getTimeRange(nodes), [nodes]);
 
@@ -39,19 +74,17 @@ export function CaseDetailScreen({ route, navigation }: Props) {
   const [selectedNode, setSelectedNode] = useState<LayoutNode | null>(null);
 
   useEffect(() => {
-    if (caseData) {
-      navigation.setOptions({
-        title: caseData.koreanCompanyName,
-        headerTitleStyle: {
-          fontFamily: 'Pretendard-SemiBold',
-          color: 'white',
-        },
-        headerBackTitle: '홈화면', // 텍스트 제거
-        // headerBackTitleVisible: false, // (stack 호환)
-        // headerBackButtonDisplayMode: 'minimal', // iOS native-stack에서 가장 확실
-        headerRight: () => <BookmarkButton caseId={caseId} />,
-      });
-    }
+    navigation.setOptions({
+      title: caseData.koreanCompanyName,
+      headerTitleStyle: {
+        fontFamily: 'Pretendard-SemiBold',
+        color: 'white',
+      },
+      headerBackTitle: '홈화면', // 텍스트 제거
+      // headerBackTitleVisible: false, // (stack 호환)
+      // headerBackButtonDisplayMode: 'minimal', // iOS native-stack에서 가장 확실
+      headerRight: () => <BookmarkButton caseId={caseId} />,
+    });
   }, [caseData, caseId, navigation]);
 
   useEffect(() => {
@@ -86,18 +119,6 @@ export function CaseDetailScreen({ route, navigation }: Props) {
   const handleCloseModal = useCallback(() => {
     setSelectedNode(null);
   }, []);
-
-  if (!caseData) {
-    return (
-      <View
-        style={[styles.errorContainer, { backgroundColor: colors.background }]}
-      >
-        <Text style={[styles.errorText, { color: colors.text.secondary }]}>
-          Case not found
-        </Text>
-      </View>
-    );
-  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -249,14 +270,6 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingVertical: 16,
     paddingHorizontal: 20,
-  },
-  errorContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorText: {
-    ...typography.body,
   },
   graphSection: {
     marginBottom: 8,

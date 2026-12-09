@@ -14,8 +14,14 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { typography } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
-import { CompactCaseCard, FeaturedCaseCard } from '../../components';
-import { mockCases } from '../../data/mockCases';
+import {
+  CompactCaseCard,
+  FeaturedCaseCard,
+  LoadingSpinner,
+  ErrorView,
+  EmptyView,
+} from '../../components';
+import { useCases } from '../../hooks/useCases';
 import { HomeStackParamList } from '../../navigation/types';
 import { lightHaptic } from '../../utils';
 import { MagnifierIcon } from '@components/Icons';
@@ -42,9 +48,10 @@ export function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
   const colors = useTheme();
   const [refreshing, setRefreshing] = useState(false);
+  const { data: cases = [], isLoading, isError, refetch } = useCases();
 
-  const featuredCase = mockCases[0];
-  const recentCases = mockCases.slice(1);
+  const featuredCase = cases[0];
+  const recentCases = cases.slice(1);
 
   const [industries, setIndustries] = useState<Array<string>>(['All']);
 
@@ -58,10 +65,12 @@ export function HomeScreen() {
   const handleRefresh = useCallback(async () => {
     lightHaptic();
     setRefreshing(true);
-    // Simulate API call
-    await new Promise<void>(resolve => setTimeout(resolve, 1500));
-    setRefreshing(false);
-  }, []);
+    try {
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [refetch]);
 
   const handleSearchPress = useCallback(() => {
     (navigation as any).navigate('ExploreTab', {
@@ -70,6 +79,34 @@ export function HomeScreen() {
   }, [navigation]);
 
   const searchBarHeight = insets.top + 16 + 44 + 16;
+
+  if (isLoading) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <LoadingSpinner />
+      </View>
+    );
+  }
+
+  if (isError || !featuredCase) {
+    return (
+      <View
+        style={[
+          styles.container,
+          { backgroundColor: colors.background, paddingTop: insets.top },
+        ]}
+      >
+        {isError ? (
+          <ErrorView
+            message="사례를 불러오지 못했어요"
+            onRetry={() => refetch()}
+          />
+        ) : (
+          <EmptyView title="아직 등록된 사례가 없어요" />
+        )}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

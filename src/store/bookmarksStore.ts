@@ -11,6 +11,20 @@ interface BookmarksState {
   clearBookmarks: () => void;
 }
 
+// 서버 시드(app/db/seed/cases.json)의 id 와 동일
+const LEGACY_SLUG_TO_ID: Record<string, string> = {
+  theranos: '1',
+  wework: '2',
+  quibi: '3',
+  ftx: '4',
+  juicero: '5',
+  'pets-com': '6',
+  moviepass: '7',
+  jawbone: '8',
+  zenefits: '9',
+  solyndra: '10',
+};
+
 export const useBookmarksStore = create<BookmarksState>()(
   persist(
     (set, get) => ({
@@ -42,6 +56,17 @@ export const useBookmarksStore = create<BookmarksState>()(
     {
       name: 'mistakr-bookmarks',
       storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      migrate: (persisted, version) => {
+        const state = persisted as { bookmarkedCaseIds?: string[] };
+        // v0: mock 데이터 slug('theranos') → v1: 서버 사례 ID('1')
+        if (version < 1 && state?.bookmarkedCaseIds) {
+          state.bookmarkedCaseIds = state.bookmarkedCaseIds.map(
+            id => LEGACY_SLUG_TO_ID[id] ?? id,
+          );
+        }
+        return state as BookmarksState;
+      },
     }
   )
 );

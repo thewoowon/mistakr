@@ -14,7 +14,8 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { typography } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
 import { FlexCaseCard } from '../../components';
-import { mockCases } from '../../data/mockCases';
+import { useCases } from '../../hooks/useCases';
+import { LoadingSpinner, ErrorView } from '../../components';
 import { Case } from '../../types';
 import { lightHaptic } from '../../utils';
 import { MagnifierIcon } from '@components/Icons';
@@ -124,12 +125,15 @@ export function ExploreScreen() {
     FUNDING_RANGES[0],
   );
 
+  const { data: cases = [], isLoading, isError, refetch } = useCases();
+
   const filteredCases = useMemo(() => {
-    return mockCases.filter(c => {
+    return cases.filter(c => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
         const matchesSearch =
           c.companyName.toLowerCase().includes(query) ||
+          c.koreanCompanyName.toLowerCase().includes(query) ||
           c.industry.toLowerCase().includes(query) ||
           c.shortDescription.toLowerCase().includes(query);
         if (!matchesSearch) return false;
@@ -157,6 +161,7 @@ export function ExploreScreen() {
       return true;
     });
   }, [
+    cases,
     searchQuery,
     selectedIndustry,
     selectedFailureType,
@@ -175,7 +180,8 @@ export function ExploreScreen() {
 
   const renderCaseItem = useCallback(
     ({ item, index }: { item: Case; index: number }) => {
-      const isLastOdd = filteredCases.length % 2 === 1 && index === filteredCases.length - 1;
+      const isLastOdd =
+        filteredCases.length % 2 === 1 && index === filteredCases.length - 1;
       return (
         <View style={[styles.caseItemContainer, isLastOdd && styles.halfWidth]}>
           <FlexCaseCard caseData={item} onPress={handleCasePress} />
@@ -289,16 +295,27 @@ export function ExploreScreen() {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: colors.text.secondary }]}>
-              No cases found
-            </Text>
-            <Text
-              style={[styles.emptySubtext, { color: colors.text.disabled }]}
-            >
-              Try adjusting your filters
-            </Text>
-          </View>
+          isLoading ? (
+            <LoadingSpinner />
+          ) : isError ? (
+            <ErrorView
+              message="사례를 불러오지 못했어요"
+              onRetry={() => refetch()}
+            />
+          ) : (
+            <View style={styles.emptyContainer}>
+              <Text
+                style={[styles.emptyText, { color: colors.text.secondary }]}
+              >
+                No cases found
+              </Text>
+              <Text
+                style={[styles.emptySubtext, { color: colors.text.disabled }]}
+              >
+                Try adjusting your filters
+              </Text>
+            </View>
+          )
         }
       />
     </View>

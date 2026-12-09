@@ -7,7 +7,7 @@ import { typography } from '../../constants';
 import { useTheme } from '../../hooks/useTheme';
 import { FlexCaseCard } from '../../components';
 import { useBookmarksStore } from '../../store';
-import { mockCases } from '../../data/mockCases';
+import { useCases } from '../../hooks/useCases';
 import { Case } from '../../types';
 import { HomeStackParamList } from '../../navigation/types';
 import { BookmarkIcon, MagnifierIcon } from '@components/Icons';
@@ -21,8 +21,10 @@ export function SavedScreen() {
   const { bookmarkedCaseIds } = useBookmarksStore();
   const [searchQuery, setSearchQuery] = useState('');
 
+  const { data: cases = [] } = useCases();
+
   const savedCases = useMemo(() => {
-    const bookmarked = mockCases.filter(c =>
+    const bookmarked = cases.filter(c =>
       bookmarkedCaseIds.includes(c.caseId),
     );
 
@@ -35,7 +37,7 @@ export function SavedScreen() {
         c.koreanCompanyName?.toLowerCase().includes(query) ||
         c.industry.toLowerCase().includes(query),
     );
-  }, [bookmarkedCaseIds, searchQuery]);
+  }, [cases, bookmarkedCaseIds, searchQuery]);
 
   const handleCasePress = useCallback(
     (caseId: string) => {
