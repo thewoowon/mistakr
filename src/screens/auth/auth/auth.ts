@@ -3,7 +3,6 @@ import {
   setAccessToken,
   getAccessToken,
   setRefreshToken,
-  getRefreshToken,
   deleteTokens,
 } from './token';
 import {API_PREFIX} from '@env';
@@ -31,24 +30,6 @@ export const logout = async (): Promise<void> => {
     await deleteTokens();
   } catch (error) {
     throw error;
-  }
-};
-
-export const refreshAccessToken = async (): Promise<boolean> => {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) return false;
-
-  try {
-    const response = await customAxios.post(
-      `${API_PREFIX}/auth/refresh-token`,
-      {
-        refresh_token: refreshToken,
-      },
-    );
-    await setAccessToken(response.data.access_token);
-    return true;
-  } catch (error) {
-    return false;
   }
 };
 

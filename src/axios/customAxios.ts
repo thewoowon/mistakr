@@ -1,160 +1,119 @@
-import axios from 'axios';
-import { Platform } from 'react-native';
-import { API_PREFIX, API_URL } from '@env';
-import { getAccessToken, getRefreshToken, login } from '@screens/auth/auth';
+import axios, {AxiosError, InternalAxiosRequestConfig} from 'axios';
+import {API_PREFIX, API_URL} from '@env';
+// auth/index 를 거치면 auth.ts → customAxios 순환 참조가 생기므로 token 모듈을 직접 참조
+import {
+  getAccessToken,
+  getRefreshToken,
+  setAccessToken,
+  setRefreshToken,
+} from '@screens/auth/auth/token';
 
-const BASE_URL = Platform.select({
-  ios: API_URL,
-  android: API_URL,
-});
-
-const customAxios = axios.create({
-  baseURL: BASE_URL,
+const DEFAULT_CONFIG = {
+  baseURL: API_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
-});
-
-let isRefreshing = false;
-let failedQueue: any[] = [];
-
-// queue 처리 (동시 요청 시 리프레시 토큰 한 번만 요청)
-const processQueue = (error: any, token: string | null = null) => {
-  failedQueue.forEach(prom => {
-    if (error) prom.reject(error);
-    else prom.resolve(token);
-  });
-  failedQueue = [];
 };
 
-customAxios.interceptors.request.use(async config => {
-  const token = await getAccessToken();
-  console.log('Current access token:', config.url);
-  console.log(config.headers);
+const customAxios = axios.create(DEFAULT_CONFIG);
 
-  // /auth로 시작하거나 /verify로 시작하는 요청은 토큰을 포함하지 않음
-  if (
-    (config.url?.startsWith(`${API_PREFIX}/auth`) &&
-      !config.url?.startsWith(`${API_PREFIX}/auth/withdraw`)) ||
-    config.url?.startsWith(`${API_PREFIX}/users/verify`)
-  ) {
+// 토큰 재발급 전용 클라이언트: 인터셉터를 타지 않으므로 재발급 요청이 다시 재발급을 부르는 일이 없다.
+const refreshClient = axios.create(DEFAULT_CONFIG);
+
+type RetriableConfig = InternalAxiosRequestConfig & {_retry?: boolean};
+
+const isPublicEndpoint = (url?: string) =>
+  !!url &&
+  ((url.startsWith(`${API_PREFIX}/auth`) &&
+    !url.startsWith(`${API_PREFIX}/auth/withdraw`)) ||
+    url.startsWith(`${API_PREFIX}/users/verify`));
+
+customAxios.interceptors.request.use(async config => {
+  if (isPublicEndpoint(config.url)) {
     return config;
   }
 
+  const token = await getAccessToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
-  } else {
-    console.warn('No access token found, request will proceed without it.');
   }
-
   return config;
 });
 
-customAxios.interceptors.response.use(
-  res => res,
-  async error => {
-    const originalRequest = error.config;
-    // "data": {
-    //   "code": "JWT_VERIFY_EXPIRED",
-    //   "message": "인증정보가 만료 됐습니다.",
-    //   "name": "TokenExpiredException",
-    //   "path": "/api/v1/favorite",
-    //   "statusCode": 401
-    // },
-    const reponseData = error.response?.data;
+// 동시에 여러 요청이 만료되어도 재발급은 한 번만 수행한다.
+let refreshPromise: Promise<string> | null = null;
 
-    const isTokenError = error.response?.status === 401;
-
-    console.error('Axios error:', {
-      message: error.message,
-      status: error.response?.status,
-      data: reponseData,
-      config: originalRequest,
-    });
-
-    console.log('isTokenError:', isTokenError);
-    if (isTokenError) {
-      const errorCode = reponseData?.detail.code;
-
-      if (errorCode === 'JWT_VALIDATE_ERROR') {
-        console.warn(
-          'JWT_VALIDATE_ERROR: Refresh token also invalid. Clearing queue and aborting.',
-        );
-
-        failedQueue = []; // 큐 비우기
-        isRefreshing = false; // 플래그 초기화
-
-        return handleAuthFailure(error); // 재시도 없이 바로 실패 처리
+export const reissueTokens = (): Promise<string> => {
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      const refreshToken = await getRefreshToken();
+      if (!refreshToken) {
+        throw new Error('No refresh token available');
       }
 
-      console.log('errorCode:', errorCode);
-      if (errorCode === 'JWT_VERIFY_EXPIRED') {
-        console.warn('Token expired, attempting to refresh token...');
+      const res = await refreshClient.post(`${API_PREFIX}/auth/token/reissue`, {
+        refreshToken,
+      });
 
-        if (originalRequest._retry) {
-          return handleAuthFailure(error);
-        }
+      const newAccessToken = res.headers.authorization?.replace('Bearer ', '');
+      const newRefreshToken = res.headers.refreshtoken?.replace(
+        'RefreshToken ',
+        '',
+      );
 
-        originalRequest._retry = true;
+      if (!newAccessToken || !newRefreshToken) {
+        throw new Error('토큰 재발급 실패: 응답 헤더 누락');
+      }
 
-        const refreshToken = await getRefreshToken();
-        if (!refreshToken) {
-          console.warn('No refresh token available.');
-          return handleAuthFailure(error);
-        }
+      await setAccessToken(newAccessToken);
+      await setRefreshToken(newRefreshToken);
+      return newAccessToken;
+    })().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+};
 
-        if (isRefreshing) {
-          return new Promise((resolve, reject) => {
-            failedQueue.push({
-              resolve: (token: string) => {
-                originalRequest.headers.Authorization = `Bearer ${token}`;
-                resolve(customAxios(originalRequest));
-              },
-              reject: (err: any) => {
-                reject(err);
-              },
-            });
-          });
-        }
+// 서버 에러 형식: { detail: { code, message } } (FastAPI) 또는 { code, message }
+const getErrorCode = (error: AxiosError<any>): string | undefined => {
+  const data = error.response?.data;
+  return data?.detail?.code ?? data?.code;
+};
 
-        isRefreshing = true;
+customAxios.interceptors.response.use(
+  res => res,
+  async (error: AxiosError<any>) => {
+    const originalRequest = error.config as RetriableConfig | undefined;
+    const status = error.response?.status;
 
-        try {
-          const res = await customAxios.post(
-            `${API_PREFIX}/auth/token/reissue`,
-            {
-              refreshToken,
-            },
-          );
+    if (__DEV__) {
+      console.warn('[API]', status, originalRequest?.url, getErrorCode(error));
+    }
 
-          const newAccessToken = res.headers['authorization']?.replace(
-            'Bearer ',
-            '',
-          );
-          const newRefreshToken = res.headers['refreshtoken']?.replace(
-            'RefreshToken ',
-            '',
-          );
+    if (status !== 401 || !originalRequest) {
+      return Promise.reject(error);
+    }
 
-          if (!newAccessToken || !newRefreshToken) {
-            throw new Error('토큰 재발급 실패: 응답 헤더 누락');
-          }
+    const errorCode = getErrorCode(error);
 
-          await login({
-            access_token: newAccessToken,
-            refresh_token: newRefreshToken,
-          });
+    if (errorCode === 'JWT_VALIDATE_ERROR') {
+      return handleAuthFailure(error);
+    }
 
-          processQueue(null, newAccessToken);
-          originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-          return customAxios(originalRequest);
-        } catch (err) {
-          processQueue(err, null);
-          return handleAuthFailure(err);
-        } finally {
-          isRefreshing = false;
-        }
+    if (errorCode === 'JWT_VERIFY_EXPIRED') {
+      if (originalRequest._retry) {
+        return handleAuthFailure(error);
+      }
+      originalRequest._retry = true;
+
+      try {
+        const newAccessToken = await reissueTokens();
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return customAxios(originalRequest);
+      } catch (refreshError) {
+        return handleAuthFailure(refreshError);
       }
     }
 
@@ -162,17 +121,15 @@ customAxios.interceptors.response.use(
   },
 );
 
-// ❗ Hook 호출 불가 영역이므로 콜백으로 추후 주입 필요
+// Hook 호출 불가 영역이므로 콜백으로 주입 (AppNavigator에서 설정)
 let authFailureCallback: (() => void) | null = null;
 
 export const setAuthFailureHandler = (fn: () => void) => {
   authFailureCallback = fn;
 };
 
-const handleAuthFailure = (error: any) => {
-  if (authFailureCallback) {
-    authFailureCallback(); // 로그인 화면으로 이동, 모달 등
-  }
+const handleAuthFailure = (error: unknown) => {
+  authFailureCallback?.();
   return Promise.reject(error);
 };
 
