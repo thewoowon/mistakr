@@ -23,12 +23,18 @@ export function mapRiskScore(server: any): RiskScore {
   };
 }
 
+// 서버는 유사도를 퍼센트(0-100)로 보낸다. 앱은 0-1 비율로 다룬다.
+export function normalizeSimilarity(value: unknown): number {
+  const n = typeof value === 'number' && Number.isFinite(value) ? value : 0;
+  return Math.min(Math.max(n > 1 ? n / 100 : n, 0), 1);
+}
+
 export function mapMatchedCase(server: any): MatchedCase {
   return {
     caseId: String(server.case_id),
-    companyName: server.company_name ?? '',
+    companyName: server.korean_name || server.company_name || '',
     industry: server.industry ?? '',
-    similarityScore: server.similarity ?? 0,
+    similarityScore: normalizeSimilarity(server.similarity),
     matchReasons: server.match_reasons ?? [],
     keyLessons: server.key_lesson
       ? [server.key_lesson]
