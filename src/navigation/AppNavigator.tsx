@@ -1,8 +1,9 @@
-import React, {useState, useCallback, useEffect} from 'react';
+import React, {useState, useCallback, useEffect, useRef} from 'react';
 import {NavigationContainer} from '@react-navigation/native';
 import {TabNavigator} from './TabNavigator';
 import {SplashScreen, OnboardingScreen} from '../screens/auth';
 import {useAppStore} from '../store';
+import {useConsultingStore} from '../store/consultingStore';
 import {useAuth} from '../hooks';
 import {useUser} from '../contexts/UserContext';
 import {useModal} from '../contexts/ModalContext';
@@ -10,27 +11,48 @@ import customAxios, {setAuthFailureHandler} from '../axios/customAxios';
 import {API_PREFIX} from '@env';
 import {colors} from '../constants';
 
-type AppScreen = 'splash' | 'onboarding' | 'main';
+// AsyncStorage에서 hasSeenOnboarding 복원이 끝났는지 추적
+function useAppStoreHydrated() {
+  const [hydrated, setHydrated] = useState(() =>
+    useAppStore.persist.hasHydrated(),
+  );
+  useEffect(() => {
+    const unsubscribe = useAppStore.persist.onFinishHydration(() =>
+      setHydrated(true),
+    );
+    setHydrated(useAppStore.persist.hasHydrated());
+    return unsubscribe;
+  }, []);
+  return hydrated;
+}
 
 export function AppNavigator() {
-  const {hasSeenOnboarding, setHasSeenOnboarding} = useAppStore();
-  const [currentScreen, setCurrentScreen] = useState<AppScreen>('splash');
+  const hasSeenOnboarding = useAppStore(state => state.hasSeenOnboarding);
+  const setHasSeenOnboarding = useAppStore(
+    state => state.setHasSeenOnboarding,
+  );
+  const hydrated = useAppStoreHydrated();
+  const [splashDone, setSplashDone] = useState(false);
   const {isAuthenticated, setIsAuthenticated} = useAuth();
-  const {user, setUser} = useUser();
+  const {user, setUser, resetUser} = useUser();
   const modal = useModal();
 
-  const handleSplashComplete = useCallback(() => {
-    if (hasSeenOnboarding) {
-      setCurrentScreen('main');
-    } else {
-      setCurrentScreen('onboarding');
-    }
-  }, [hasSeenOnboarding]);
+  // 안정적인 콜백이어야 SplashScreen 애니메이션이 재시작되지 않는다
+  const handleSplashComplete = useCallback(() => setSplashDone(true), []);
 
   const handleOnboardingComplete = useCallback(() => {
     setHasSeenOnboarding(true);
-    setCurrentScreen('main');
   }, [setHasSeenOnboarding]);
+
+  // 로그인 → 로그아웃 전환 시(로그아웃·탈퇴·세션 만료) 이전 계정 데이터 정리
+  const wasAuthenticated = useRef(isAuthenticated);
+  useEffect(() => {
+    if (wasAuthenticated.current && !isAuthenticated) {
+      resetUser();
+      useConsultingStore.getState().reset();
+    }
+    wasAuthenticated.current = isAuthenticated;
+  }, [isAuthenticated, resetUser]);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -59,11 +81,11 @@ export function AppNavigator() {
     });
   }, []);
 
-  if (currentScreen === 'splash') {
+  if (!splashDone || !hydrated) {
     return <SplashScreen onComplete={handleSplashComplete} />;
   }
 
-  if (currentScreen === 'onboarding') {
+  if (!hasSeenOnboarding) {
     return <OnboardingScreen onComplete={handleOnboardingComplete} />;
   }
 

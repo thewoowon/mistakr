@@ -27,8 +27,11 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
     );
     scale.value = withSequence(
       withTiming(1, { duration: 500 }),
-      withDelay(1000, withTiming(1.1, { duration: 300 }, () => {
-        runOnJS(onComplete)();
+      withDelay(1000, withTiming(1.1, { duration: 300 }, finished => {
+        // 애니메이션이 중간에 취소된 경우(finished=false)에는 화면 전환하지 않음
+        if (finished) {
+          runOnJS(onComplete)();
+        }
       }))
     );
   }, [opacity, scale, onComplete]);

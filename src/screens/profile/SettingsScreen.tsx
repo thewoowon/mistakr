@@ -288,12 +288,21 @@ export function SettingsScreen() {
             danger
             onPress={async () => {
               const result = await confirm('회원탈퇴', '정말 회원탈퇴 하시겠습니까?');
-              if (result) {
-                await deleteAccount();
-                Alert.alert('회원탈퇴가 완료되었습니다.');
-                await logout();
-                setIsAuthenticated(false);
+              if (!result) {
+                return;
               }
+              try {
+                await deleteAccount();
+              } catch {
+                Alert.alert(
+                  '회원탈퇴 실패',
+                  '잠시 후 다시 시도해주세요. 문제가 계속되면 고객센터로 문의해주세요.',
+                );
+                return;
+              }
+              await logout();
+              setIsAuthenticated(false);
+              Alert.alert('회원탈퇴가 완료되었습니다.');
             }}
           />
         </View>
