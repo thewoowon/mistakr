@@ -1,13 +1,6 @@
-import { useColorScheme } from 'react-native';
-import { lightColors, darkColors, Colors } from '../constants/colors';
-import { useThemeStore } from '../store/themeStore';
+import { darkColors, Colors } from '../constants/colors';
 
+// 앱은 다크 전용. 기존 호출부 호환을 위해 훅 형태는 유지한다.
 export function useTheme(): Colors {
-  const systemColorScheme = useColorScheme();
-  const { mode } = useThemeStore();
-
-  const isDark =
-    mode === 'system' ? systemColorScheme === 'dark' : mode === 'dark';
-
-  return isDark ? darkColors : lightColors;
+  return darkColors;
 }

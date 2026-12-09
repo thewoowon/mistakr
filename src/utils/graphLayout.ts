@@ -3,21 +3,23 @@ import { Node, LayoutNode, NodeType } from '../types';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-const NODE_RADIUS = 24;
+const NODE_RADIUS = 10;
 const GRAPH_PADDING = NODE_RADIUS + 16; // 노드가 잘리지 않도록 여유 확보
+// 라벨이 화면 밖으로 나가지 않도록 좌우 여백
+const LABEL_MARGIN = 28;
 
 const Y_POSITIONS: Record<NodeType, number> = {
   start: 60,
-  funding: 140,
-  crisis: 220,
-  shutdown: 300,
+  funding: 125,
+  crisis: 190,
+  shutdown: 255,
 };
 
 export function layoutNodes(nodes: Node[], width?: number): LayoutNode[] {
   const totalWidth = width || SCREEN_WIDTH;
   // 노드 반지름만큼 양쪽 여백 확보 (노드가 잘리지 않도록)
-  const startX = NODE_RADIUS;
-  const endX = totalWidth - NODE_RADIUS;
+  const startX = LABEL_MARGIN;
+  const endX = totalWidth - LABEL_MARGIN;
   const usableWidth = endX - startX;
 
   const sortedNodes = [...nodes].sort((a, b) => {
@@ -46,10 +48,10 @@ export function layoutNodes(nodes: Node[], width?: number): LayoutNode[] {
 
 export function getNodeColor(nodeType: NodeType): string {
   const colors: Record<NodeType, string> = {
-    start: '#4CAF50',
-    funding: '#2196F3',
-    crisis: '#FF9800',
-    shutdown: '#f44336',
+    start: '#7BD88F',
+    funding: '#6FA8FF',
+    crisis: '#FFB020',
+    shutdown: '#FF5A5F',
   };
   return colors[nodeType] || '#666666';
 }

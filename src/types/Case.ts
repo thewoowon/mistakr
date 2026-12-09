@@ -65,3 +65,18 @@ export const failureTypeMap: {
   'customer-acquisition': '고객 획득 비용',
   'regulatory-change': '규제 변화',
 };
+
+export const lessonCategoryMap: Record<string, string> = {
+  product: '제품',
+  team: '팀',
+  market: '시장',
+  finance: '재무',
+};
+
+export function industryLabel(industry: string): string {
+  return industryMap[industry] ?? industry;
+}
+
+export function failureLabel(type: string): string {
+  return failureTypeMap[type] ?? type;
+}

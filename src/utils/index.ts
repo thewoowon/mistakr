@@ -1,4 +1,9 @@
-export { formatFunding, formatYear, formatYearRange } from './formatters';
+export {
+  formatFunding,
+  formatYear,
+  formatYearRange,
+  lifespanYears,
+} from './formatters';
 export {
   layoutNodes,
   getNodeColor,
