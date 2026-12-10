@@ -370,7 +370,7 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   headerBg: {
-    backgroundColor: colors.scrim,
+    backgroundColor: colors.background,
     alignItems: 'center',
     paddingHorizontal: 64,
     borderBottomWidth: StyleSheet.hairlineWidth,
